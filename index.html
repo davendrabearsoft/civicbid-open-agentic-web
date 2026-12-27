@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CivicBid Exchange — Open Agentic Public-Sector Capability &amp; SOW Hub</title>
+  <link rel="agent-manifest" href="./agent-manifest.json" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="module" src="./script.js"></script>
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div>
+        <span class="eyebrow">OPEN AGENTIC WEB · MVP 0.3 CONFORMING</span>
+        <h1>CivicBid Exchange</h1>
+        <p class="tagline">Transparent, machine-readable public-sector software sprint catalog &amp; SOW estimator — built for humans and visiting procurement agents.</p>
+      </div>
+      <div class="cred-box" id="vendor-facts">
+        <div><strong>Vendor:</strong> BearSoft LLC (New Orleans, LA)</div>
+        <div><strong>SAM.gov:</strong> Active · UEI <code>JTRCK2RAKGM8</code> · CAGE <code>28XQ6</code></div>
+        <div><strong>Certifications:</strong> U.S. Small Business · SDB · NTDC · LA Hudson (SE) &amp; SEBD <code>#32724</code></div>
+        <div><strong>NAICS:</strong> <code>541511</code> (Primary), <code>541512</code>, <code>541519</code>, <code>518210</code></div>
+        <div><strong>Contact:</strong> <a href="mailto:davendra@bearsoft.org">davendra@bearsoft.org</a> · (504) 358-8357 · <a href="https://www.bearsoft.org/gov/">bearsoft.org/gov</a></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container layout">
+    <section class="catalog-section" aria-labelledby="catalog-heading">
+      <div class="section-head">
+        <div>
+          <h2 id="catalog-heading">Fixed-Price Public-Sector Sprint Packages</h2>
+          <p class="muted">Compare NAICS-aligned delivery sprints, Section 508 / WCAG 2.2 AA compliance, and hours. Add packages directly or ask the in-browser Open Agentic Web assistant below.</p>
+        </div>
+      </div>
+      <div id="catalog-grid" class="catalog-grid"></div>
+    </section>
+
+    <aside class="bundle-panel" aria-labelledby="bundle-heading">
+      <h2 id="bundle-heading">SOW Scope Bundle</h2>
+      <p class="muted small">Live shared state between this page and the browser agent network.</p>
+      <div id="bundle-items" class="bundle-items"></div>
+      <div class="bundle-totals">
+        <div><span>Estimated Hours</span><strong id="bundle-hours">0 hrs</strong></div>
+        <div><span>Total Fixed Estimate</span><strong id="bundle-total">$0</strong></div>
+      </div>
+
+      <form id="scope-form" class="scope-form">
+        <h3>Submit Non-Binding RFP Scope Request</h3>
+        <label>
+          Agency or Prime Organization
+          <input id="input-org" name="agencyOrOrg" type="text" required placeholder="e.g. Louisiana Dept. of Health or Prime Partner" />
+        </label>
+        <label>
+          Contact Name
+          <input id="input-name" name="contactName" type="text" required placeholder="Jane Doe" />
+        </label>
+        <label>
+          Work Email
+          <input id="input-email" name="contactEmail" type="email" required placeholder="jane.doe@agency.gov" />
+        </label>
+        <label>
+          Target Set-Aside / Vehicle (Optional)
+          <select id="input-vehicle" name="procurementVehicle">
+            <option value="Micro-Purchase / Simplified Acquisition">Micro-Purchase / Simplified Acquisition</option>
+            <option value="Small Disadvantaged Business (SDB) Set-Aside">Small Disadvantaged Business (SDB) Set-Aside</option>
+            <option value="Louisiana Hudson Initiative (SE #32724)">Louisiana Hudson Initiative (SE #32724)</option>
+            <option value="Prime Contractor Subcontract / Teaming">Prime Contractor Subcontract / Teaming</option>
+          </select>
+        </label>
+        <button type="submit" class="btn-submit">Submit Demo Scope Request</button>
+        <div id="form-feedback" class="form-feedback" role="status"></div>
+      </form>
+
+      <div id="latest-receipt" class="receipt-box" hidden></div>
+    </aside>
+  </main>
+
+  <div class="container">
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask CivicBid Exchange</h2>
+      <p>Query NAICS-aligned capability packages, verify set-aside and Section 508 eligibility, assemble a multi-sprint Statement of Work bundle, or prepare a confirmed non-binding RFP scope request right in your browser.</p>
+      <p class="assistant-note">Your messages and this page's catalog/bundle data go directly to the LLM provider you choose in <strong>AI model settings</strong> below (Bring Your Own Key — CivicBid Exchange never sees your key or pays for your inference). You confirm anything that cannot be undone before it happens.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>CivicBid Exchange</strong> — Open Agentic Web Reference Site by BearSoft LLC · MIT License
+      </div>
+      <div class="footer-links">
+        <a href="./agent-manifest.json">agent-manifest.json</a>
+        <a href="./civicbid_exchange.network.json">civicbid_exchange.network.json</a>
+        <a href="./links.json">links.json</a>
+        <a href="./bridge/agent-manifest.json">bridge/agent-manifest.json</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

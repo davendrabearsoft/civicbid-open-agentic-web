@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "civicbid_exchange",
+  "front_man": "civicbid_assistant",
+  "available": false,
+  "reason": "This is a static Open Agentic Web bundle; a public MCP facade requires an application host."
+}

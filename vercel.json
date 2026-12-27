@@ -1,0 +1,10 @@
+{
+  "headers": [
+    {
+      "source": "/(agent-manifest\\.json|civicbid_exchange\\.network\\.json|links\\.json|agent-mcp\\.json|bridge/agent-manifest\\.json|\\.well-known/.*)",
+      "headers": [
+        { "key": "Access-Control-Allow-Origin", "value": "*" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "civicbid_exchange",
+      "front_man": "civicbid_assistant",
+      "aliases": [
+        "civicbid_exchange",
+        "civicbid_assistant"
+      ],
+      "url": "civicbid_exchange"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
