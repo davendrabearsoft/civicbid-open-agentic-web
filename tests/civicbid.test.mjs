@@ -8,6 +8,7 @@ import { registerActions } from '../site-actions.js';
 import { registerActions as registerBridgeActions } from '../bridge/bridge-actions.js';
 import { AssistantMount } from '../site.js';
 import { parseHocon } from '../runtime/hocon.js';
+import { DEMO_TURNS, ScriptedModel, readResult } from '../demo-script.js';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -162,6 +163,48 @@ test('Reference numbers differ between visitors', () => {
   page.reset();
 });
 
+test('The guided demo keeps the visitor\'s own bundle and request, and its request cannot be emailed', () => {
+  const page = CivicBidApp.page;
+  const request = { agencyOrOrg: 'Agency', contactName: 'Jane Doe', contactEmail: 'jane@example.gov' };
+  page.reset();
+  page.addPackage('m365-power-sprint', 1);
+  const mine = page.submitScopeRequest({ ...request, expectedVersion: page.version });
+  page.addPackage('legacy-api-bridge', 2);
+  const before = page.version;
+
+  page.beginDemo();
+  assert.equal(page.computeBundleSummary().itemCount, 0);
+  assert.equal(page.latestRequest, null);
+  page.addPackage('wcag-508-remediation', 1);
+  assert.equal(page.checkScopeRequest({ ...request, expectedVersion: before }).field, 'expectedVersion', 'what was read before the demo is out of date');
+  const demo = page.submitScopeRequest({ ...request, expectedVersion: page.version });
+  assert.match(demo.nextStep, /cannot be sent/);
+  assert.equal(page.requestMailto(), '');
+
+  page.endDemo();
+  assert.deepEqual([...page.bundle], [['legacy-api-bridge', 2]]);
+  assert.equal(page.latestRequest.referenceId, mine.referenceId);
+  assert.match(page.requestMailto(), /^mailto:/);
+  assert.ok(page.version > before);
+  page.reset();
+});
+
+test('The demo script calls only tools the published network gives that agent', async () => {
+  const net = JSON.parse(fs.readFileSync(path.join(rootDir, 'civicbid_exchange.network.json'), 'utf8'));
+  const toolsOf = (name) => net.tools.find((t) => t.name === name).tools.map((tool) => ({ function: { name: tool } }));
+  const model = new ScriptedModel();
+  const ask = async (agent, content) => {
+    const { toolCalls } = await model.chat({ messages: [{ role: 'user', content }], tools: toolsOf(agent) });
+    return toolCalls[0].function;
+  };
+  const first = [];
+  for (model.turn = 0; model.turn < DEMO_TURNS.length; model.turn += 1) first.push((await ask('civicbid_assistant', DEMO_TURNS[model.turn])).name);
+  assert.deepEqual(first, ['website_evaluate_procurement_fit', 'website_add_scope_package', 'compliance_reviewer']);
+  assert.equal((await ask('compliance_reviewer', 'Prepare a scope request.')).name, 'website_get_catalog_state');
+  await assert.rejects(model.chat({ messages: [{ role: 'user', content: 'x' }], tools: [{ function: { name: 'other' } }] }), /does not give this agent/);
+  assert.deepEqual(readResult('Error from tool x: Bundle is empty.'), { status: 'refused', value: { ok: false, reason: 'Bundle is empty.' } });
+});
+
 test('Validation guards refuse invalid inputs, duplicates, nulls, caps, and stale versions cleanly', () => {
   CivicBidApp.page.reset();
 
@@ -281,7 +324,7 @@ test('Published manifest, network artifacts, and source XSS hygiene align', () =
   assert.equal(manifest.networks[0].description, source.metadata.description);
 
   // Ensure zero innerHTML usage in our custom application scripts
-  for (const file of ['script.js', 'site.js', 'site-actions.js', 'inspector.js', 'inspector.html']) {
+  for (const file of ['script.js', 'site.js', 'site-actions.js', 'demo.js', 'demo-script.js', 'inspector.js', 'inspector.html']) {
     const src = fs.readFileSync(path.join(rootDir, file), 'utf8');
     assert.equal(src.includes('.innerHTML'), false, `${file} must not use .innerHTML`);
   }

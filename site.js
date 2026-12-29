@@ -10,6 +10,8 @@ export class AssistantMount {
       title: "Prepare this non-binding scope request?",
       sentence:
         "This gives the request below a reference number and clears your current SOW bundle, which cannot be undone. BearSoft gets it only when you email it, using the link that appears next. No payment or contract is created.",
+      demoSentence:
+        "This is the real confirmation step, with made-up details from the demo. Say yes and the demo request gets a reference number. Say no and nothing happens. Neither one sends anything.",
       confirm: "Prepare scope request",
       decline: "Keep editing bundle",
     },
@@ -130,8 +132,10 @@ export class AssistantMount {
     } catch (error) {
       console.error("Could not prepare dialog details", error);
     }
+    const { demoSentence, ...dialog } = AssistantMount.DIALOGS[item.action];
+    if (CivicBidApp.page.demo) dialog.sentence = demoSentence;
     return {
-      ...AssistantMount.DIALOGS[item.action],
+      ...dialog,
       details,
       refusal: details.refusal,
       exact: `${item.action} on ${item.origin} (${item.effect})\n${JSON.stringify(item.arguments, null, 2)}`,

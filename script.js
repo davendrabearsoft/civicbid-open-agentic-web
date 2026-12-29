@@ -227,10 +227,42 @@ class CivicBidPage {
     this.bundle = new Map(); // packageId -> sprintCount (1..10)
     this.version = 0;
     this.latestRequest = null;
+    this.demo = false; // true while the guided demo has the page
+    this._saved = null;
     this._lastStatusAnnouncement = '';
   }
 
+  /** Puts the visitor's own bundle and request aside, so the demo can't change them. */
+  beginDemo() {
+    if (this.demo) return;
+    this._saved = { bundle: new Map(this.bundle), latestRequest: this.latestRequest };
+    this.demo = true;
+    this._swapState(new Map(), null);
+  }
+
+  /** Throws the demo's bundle and request away and brings the visitor's back. */
+  endDemo() {
+    if (!this.demo) return;
+    const { bundle, latestRequest } = this._saved;
+    this.demo = false;
+    this._saved = null;
+    this._swapState(bundle, latestRequest);
+  }
+
+  _swapState(bundle, latestRequest) {
+    this.bundle = bundle;
+    this.latestRequest = latestRequest;
+    this.version += 1; // An agent that read the page before the change must read it again.
+    if (typeof document !== 'undefined') {
+      const fb = document.getElementById('form-feedback');
+      if (fb) fb.textContent = '';
+    }
+    this.render();
+  }
+
   reset() {
+    this.demo = false;
+    this._saved = null;
     this.bundle.clear();
     this.version = 0;
     this.latestRequest = null;
@@ -535,7 +567,9 @@ class CivicBidPage {
       referenceId: refId,
       status: 'PREPARED_NOT_SENT',
       sentToVendor: false,
-      nextStep: `This page has not sent anything to BearSoft. To send the request, use the "Email this request to BearSoft" link next to the receipt.`,
+      nextStep: this.demo
+        ? 'This is a demo request with made-up details. Nothing was sent, and it cannot be sent.'
+        : 'This page has not sent anything to BearSoft. To send the request, use the "Email this request to BearSoft" link next to the receipt.',
       bindingContract: false,
       preparedAt: new Date().toISOString(),
       agencyOrOrg: check.agencyOrOrg,
@@ -553,10 +587,12 @@ class CivicBidPage {
     this.latestRequest = receipt;
     this.bundle.clear();
     this.version += 1;
-    this._lastStatusAnnouncement = `Prepared scope request ${refId} for $${receipt.totalUsd.toLocaleString()}. Email it to BearSoft to send it.`;
+    this._lastStatusAnnouncement = this.demo
+      ? `Prepared demo request ${refId}. It cannot be sent.`
+      : `Prepared scope request ${refId} for $${receipt.totalUsd.toLocaleString()}. Email it to BearSoft to send it.`;
 
     // Clear stale validation feedback without stealing focus from chat/dialog.
-    if (typeof document !== 'undefined') {
+    if (typeof document !== 'undefined' && !this.demo) {
       const fb = document.getElementById('form-feedback');
       if (fb) {
         fb.className = 'form-feedback ok';
@@ -598,7 +634,7 @@ class CivicBidPage {
   // A ready-to-send email in the visitor's own mail program. Nothing is sent from this page.
   requestMailto() {
     const q = this.latestRequest;
-    if (!q) return '';
+    if (!q || this.demo) return '';
     const body = [
       `Scope request ${q.referenceId}`,
       '',
@@ -797,18 +833,21 @@ class CivicBidPage {
     const copyBtn = document.getElementById('btn-copy-sow');
     if (copyBtn) copyBtn.disabled = summary.itemCount === 0;
 
-    // Live shared-state strip right above the AI assistant so chat mutations are immediately visible.
-    const liveStrip = document.getElementById('assistant-live-bundle');
-    if (liveStrip) {
+    const demoNotice = document.getElementById('demo-notice');
+    if (demoNotice) demoNotice.hidden = !this.demo;
+
+    // Live shared-state strips, by the AI assistant and in the demo, so changes agents make show at once.
+    const stripName = this.demo ? 'Demo bundle' : 'Live SOW Bundle';
+    for (const liveStrip of document.querySelectorAll('[data-live-bundle]')) {
       if (summary.itemCount === 0) {
-        liveStrip.textContent = 'Live SOW Bundle: 0 sprints ($0) - shared in real time with the browser agent network.';
+        liveStrip.textContent = `${stripName}: 0 sprints ($0) - shared in real time with the browser agent network.`;
       } else {
         const tier = summary.microPurchaseEligible
           ? 'within the federal micro-purchase limit'
           : summary.simplifiedAcquisitionEligible
             ? 'within the federal simplified acquisition limit'
             : 'formal RFP';
-        liveStrip.textContent = `Live SOW Bundle: ${summary.itemCount} sprint${summary.itemCount === 1 ? '' : 's'}, ${summary.totalHours} hrs, $${summary.totalUsd.toLocaleString()} (${tier}).`;
+        liveStrip.textContent = `${stripName}: ${summary.itemCount} sprint${summary.itemCount === 1 ? '' : 's'}, ${summary.totalHours} hrs, $${summary.totalUsd.toLocaleString()} (${tier}).`;
       }
     }
 
@@ -819,10 +858,13 @@ class CivicBidPage {
     }
 
     const receiptEl = document.getElementById('latest-receipt');
-    if (receiptEl && this.latestRequest) {
+    if (receiptEl && !this.latestRequest) {
+      receiptEl.hidden = true;
+      receiptEl.replaceChildren();
+    } else if (receiptEl) {
       receiptEl.hidden = false;
       const strong = document.createElement('strong');
-      strong.textContent = `Scope request ready (${this.latestRequest.referenceId})`;
+      strong.textContent = `${this.demo ? 'Demo request' : 'Scope request'} ready (${this.latestRequest.referenceId})`;
       const line1 = document.createElement('div');
       line1.append(`Org: ${this.latestRequest.agencyOrOrg}`, makeSep(), `Contact: ${this.latestRequest.contactName}`);
       const line2 = document.createElement('div');
@@ -832,12 +874,17 @@ class CivicBidPage {
         'Non-binding'
       );
       const line3 = document.createElement('p');
-      line3.textContent = 'Nothing has been sent yet. This opens the request in your own email program:';
-      const mail = document.createElement('a');
-      mail.href = this.requestMailto();
-      mail.className = 'receipt-mail';
-      mail.textContent = 'Email this request to BearSoft';
-      receiptEl.replaceChildren(strong, line1, line2, line3, mail);
+      receiptEl.replaceChildren(strong, line1, line2, line3);
+      if (this.demo) {
+        line3.textContent = 'Made-up details. Nothing was sent, and this request cannot be sent. A real one has a link here that emails it to BearSoft.';
+      } else {
+        line3.textContent = 'Nothing has been sent yet. This opens the request in your own email program:';
+        const mail = document.createElement('a');
+        mail.href = this.requestMailto();
+        mail.className = 'receipt-mail';
+        mail.textContent = 'Email this request to BearSoft';
+        receiptEl.append(mail);
+      }
     }
 
     if (focusRestore && listEl) {
@@ -966,6 +1013,14 @@ export class CivicBidApp {
     form?.addEventListener('submit', (e) => {
       e.preventDefault();
       clearFieldErrors();
+      if (CivicBidApp.page.demo) {
+        if (fb) {
+          fb.className = 'form-feedback';
+          fb.setAttribute('role', 'alert');
+          fb.textContent = 'The demo is using this page. End the demo first, then prepare your own request.';
+        }
+        return;
+      }
       const summary = CivicBidApp.page.computeBundleSummary();
       const res = CivicBidApp.page.submitScopeRequest({
         agencyOrOrg: document.getElementById('input-org').value,

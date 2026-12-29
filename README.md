@@ -4,6 +4,12 @@
 
 **CivicBid Exchange** is an Open Agentic Web (MVP Profile 0.3) static web application that turns a small software vendor's capability statement into something a government buyer, or the buyer's own AI agent, can question. It holds BearSoft's fixed-price sprints, NAICS codes and SAM.gov and Louisiana certification details, checks any bundle against current federal and Louisiana purchase limits, and prepares a Statement of Work request. The page works by hand with no AI key; the assistant uses the visitor's own.
 
+### Try it in a minute, with no AI key
+
+Open the [live site](https://davendrabearsoft.github.io/civicbid-open-agentic-web/) and choose **Start the demo**. It asks three questions as a buyer with $8,000 left, shows every step the two agents take, and stops at the real confirmation for your answer.
+
+What is real: the published agent network, both agents and what each is allowed to use, the site actions, the limit checks and the confirmation dialog, all run by the unmodified runtime. What is scripted: the AI model. [`demo-script.js`](./demo-script.js) stands in for it, choosing each step and wording the answers. The demo contacts no AI provider, keeps the visitor's own bundle safe, and its request cannot be emailed.
+
 ### Purchase limits it uses
 
 | Limit | Amount | Source |

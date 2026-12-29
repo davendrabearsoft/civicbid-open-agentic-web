@@ -111,12 +111,50 @@ try {
   await shot("01-civicbid-hero-and-catalog");
   await click('[data-add-pkg="legacy-api-bridge"]');
   assert.match(await text("#bundle-thresholds"), /Over the \$15,000 federal micro-purchase limit[^]*no quotes required \(up to \$30,000\)/);
-  await click(".btn-submit");
+  await click(".btn-submit[type=submit]");
   assert.equal(await run("document.activeElement.id"), "input-org", "the first empty field gets the focus");
-  await run(`(() => { for (const [id, v] of [["input-org", "Example Parish"], ["input-name", "Jane Doe"], ["input-email", "jane.doe@example.gov"]]) document.getElementById(id).value = v; document.querySelector(".btn-submit").click(); })()`);
+  await run(`(() => { for (const [id, v] of [["input-org", "Example Parish"], ["input-name", "Jane Doe"], ["input-email", "jane.doe@example.gov"]]) document.getElementById(id).value = v; document.querySelector(".btn-submit[type=submit]").click(); })()`);
   assert.match(await text("#latest-receipt"), /Scope request ready \(SOW-\d{4}-\w{6}\)[^]*Nothing has been sent yet/);
   assert.match(decodeURIComponent(await run(`document.querySelector(".receipt-mail").href`)), /^mailto:davendra@bearsoft\.org[^]*Example Parish[^]*\$18,500/);
   console.log("ok  build a bundle, see the limits, and get a request to email, with no AI key");
+
+  // 1b. The guided demo runs the real agents with no key, then gives the page back.
+  const mine = await text("#latest-receipt");
+  await click('[data-add-pkg="m365-power-sprint"]');
+  const answered = (n, what) => until(`document.querySelectorAll(".demo-answer").length === ${n} && document.querySelector("#demo-next").getAttribute("aria-disabled") === "false"`, what);
+  const lastAnswer = () => run(`[...document.querySelectorAll(".demo-answer")].at(-1).innerText`);
+  await run("scrollTo(0, 0)");
+  await click("#demo-next");
+  await answered(1, "the demo's first answer");
+  assert.match(await lastAnswer(), /3 packages fit[^]*\$5,500[^]*\$6,500[^]*\$7,500[^]*under the \$15,000/);
+  assert.equal(await run(`document.querySelector("#demo-notice").hidden`), false);
+  await click("#demo-next");
+  await answered(2, "the demo's second answer");
+  assert.match(await lastAnswer(), /I added Section 508[^]*The bundle totals \$6,500/);
+  assert.match(await text("#bundle-items"), /Accessibility Remediation/);
+  assert.equal(await run(`document.querySelectorAll(".demo-trail .by-reviewer").length`), 1, "the reviewer made the limit check");
+  await shot("00-guided-demo");
+  await click(".btn-submit[type=submit]");
+  assert.match(await text("#form-feedback"), /End the demo first/);
+  for (const [button, says] of [["decline", /You chose not to go ahead/], ["confirm", /Request SOW-\d{4}-\w{6} is ready for \$6,500/]]) {
+    const n = await run(`document.querySelectorAll(".demo-answer").length`);
+    await click("#demo-next");
+    await until(`Boolean(document.querySelector("dialog[open] .assistant-${button}"))`, "the demo's confirmation");
+    assert.match(await text("dialog[open]"), /made-up details from the demo[^]*Example Parish Library/);
+    await click("[data-demo-end]"); // Does nothing while the demo is busy.
+    await click(`dialog[open] .assistant-${button}`);
+    await answered(n + 1, "the demo's answer after the dialog");
+    assert.match(await lastAnswer(), says);
+  }
+  assert.match(await text("#latest-receipt"), /Demo request ready[^]*cannot be sent/);
+  assert.equal(await run(`document.querySelector(".receipt-mail")`), null);
+  await click("[data-demo-end]");
+  assert.equal(await text("#latest-receipt"), mine);
+  assert.match(await text("#bundle-items"), /M365/);
+  assert.doesNotMatch(await text("#bundle-items"), /Accessibility/);
+  assert.equal(await run("window.modelCalls.length"), 0, "the demo contacts no AI provider");
+  await click("#btn-clear-bundle");
+  console.log("ok  the guided demo runs both agents with no key, and gives the visitor's bundle back");
 
   // 2. The assistant changes the same bundle. The status line follows the key.
   await run(`(() => { const key = document.querySelector("#ns-key"); key.value = "otk_test_only"; for (const e of ["input", "change"]) key.dispatchEvent(new Event(e, { bubbles: true })); document.querySelector("#ns-apply").click(); })()`);
@@ -155,7 +193,7 @@ try {
   // 5. No sideways scrolling, and nothing past the margin, on a phone.
   await size(390, 844);
   await sleep(300);
-  const past = `[...document.querySelectorAll("main .pkg-card, main .bundle-panel, main .assistant, main .inspector-card")].filter((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth - 15 || r.left < 15; }).length`;
+  const past = `[...document.querySelectorAll("main .pkg-card, main .bundle-panel, main .assistant, main .demo, main .inspector-card")].filter((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth - 15 || r.left < 15; }).length`;
   assert.equal(await run("document.documentElement.scrollWidth"), 390);
   assert.equal(await run(past), 0);
   await run("scrollTo(0, 0)");
