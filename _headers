@@ -1,23 +1,49 @@
+/
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: frame-ancestors 'none'
+
+/index.html
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: frame-ancestors 'none'
+
+/inspector.html
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: frame-ancestors 'none'
+
 /agent-manifest.json
   Access-Control-Allow-Origin: *
   Content-Type: application/json; charset=utf-8
+  X-Content-Type-Options: nosniff
 
 /civicbid_exchange.network.json
   Access-Control-Allow-Origin: *
   Content-Type: application/json; charset=utf-8
+  X-Content-Type-Options: nosniff
+
+/civicbid_exchange.hocon
+  Access-Control-Allow-Origin: *
+  Content-Type: text/plain; charset=utf-8
+  X-Content-Type-Options: nosniff
 
 /links.json
   Access-Control-Allow-Origin: *
   Content-Type: application/json; charset=utf-8
+  X-Content-Type-Options: nosniff
 
 /agent-mcp.json
   Access-Control-Allow-Origin: *
   Content-Type: application/json; charset=utf-8
+  X-Content-Type-Options: nosniff
 
 /bridge/agent-manifest.json
   Access-Control-Allow-Origin: *
   Content-Type: application/json; charset=utf-8
+  X-Content-Type-Options: nosniff
 
 /.well-known/*
   Access-Control-Allow-Origin: *
   Content-Type: application/json; charset=utf-8
+  X-Content-Type-Options: nosniff

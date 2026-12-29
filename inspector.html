@@ -3,131 +3,79 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Open Agentic Web Inspector &amp; Bridge Tester — CivicBid Exchange</title>
+  <title>Open Agentic Web Inspector &amp; Bridge Tester - CivicBid Exchange</title>
   <link rel="stylesheet" href="./styles.css" />
-  <style>
-    .inspector-card { background: #fff; border: 1px solid #d7e0ec; border-radius: 14px; padding: 20px; margin: 18px 0; }
-    .inspector-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    .inspector-row input { flex: 1; min-width: 280px; padding: 10px 12px; border: 1px solid #b8c7dc; border-radius: 8px; font: inherit; }
-    .inspector-btn { background: #0f3d7a; color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; font-weight: 600; cursor: pointer; }
-    .inspector-btn.secondary { background: #1e6f5c; }
-    .inspector-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .inspector-pre { background: #0b1628; color: #e6f0ff; padding: 14px; border-radius: 10px; overflow: auto; font-size: 13px; line-height: 1.45; max-height: 460px; }
-    .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #e8f1fc; color: #0f3d7a; margin-right: 6px; margin-bottom: 6px; }
-    .pill.ok { background: #e6f7ef; color: #0f6b47; }
-    .pill.warn { background: #fff4e5; color: #8a4b08; }
-    .back-link { color: #dbeafe; text-decoration: underline; font-size: 14px; }
-  </style>
+  <script type="module" src="./inspector.js"></script>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
   <header class="site-header">
     <div class="container header-inner">
       <div>
-        <span class="eyebrow">COMMUNITY UTILITY · MIT LICENSED · ZERO DEPENDENCIES</span>
+        <span class="eyebrow">COMMUNITY UTILITY <span aria-hidden="true">·</span> MIT LICENSED <span aria-hidden="true">·</span> ZERO DEPENDENCIES</span>
         <h1>Open Agentic Web Inspector &amp; Bridge Tester</h1>
-        <p class="tagline">Discover any MVP 0.3 Open Agentic Website's manifest, multi-agent topology, and live <code>nsdeploy-actions-v1</code> cross-origin read bridge directly in the browser.</p>
-        <p style="margin-top: 8px;"><a class="back-link" href="./index.html">&larr; Back to CivicBid Exchange</a></p>
+        <p class="tagline">Discover any MVP 0.3 Open Agentic Website's manifest, multi-agent topology, pre-flight conformance checks, and live <code>nsdeploy-actions-v1</code> cross-origin read bridge directly in the browser.</p>
+        <p><a class="back-link" href="./index.html">&larr; Back to CivicBid Exchange</a></p>
       </div>
     </div>
   </header>
 
-  <main class="container" style="padding: 12px 0 40px;">
-    <section class="inspector-card">
-      <h2>1. Inspect Any Open Agentic Website</h2>
-      <p class="muted">Enter any Open Agentic Website URL (defaults to this live CivicBid Exchange deployment) to inspect <code>agent-manifest.json</code>, <code>links.json</code>, network agent boundaries, and bridge configuration.</p>
-      <div class="inspector-row">
-        <input id="site-url" type="url" aria-label="Open Agentic Website URL" />
-        <button id="btn-inspect" class="inspector-btn" type="button">Inspect Site</button>
-        <button id="btn-bridge" class="inspector-btn secondary" type="button">Test Live Action Bridge</button>
+  <main id="main-content" tabindex="-1" class="container inspector-main">
+    <section class="inspector-card" aria-labelledby="inspect-heading">
+      <h2 id="inspect-heading">1. Inspect Any Open Agentic Website</h2>
+      <p class="muted">Enter any Open Agentic Website URL (defaults to this live CivicBid Exchange deployment, or pass <code>?site=&lt;url&gt;</code>) to audit <code>agent-manifest.json</code>, <code>links.json</code>, <code>.well-known/*</code>, multi-agent boundaries, and action bridge readiness.</p>
+      <form id="inspect-form">
+        <label class="inspector-label" for="site-url">Open Agentic Website URL</label>
+        <div class="inspector-row">
+          <input id="site-url" name="siteUrl" type="url" required placeholder="https://example.org/agent-site/" />
+          <button id="btn-inspect" class="inspector-btn" type="submit">Inspect Site</button>
+          <button id="btn-bridge" class="inspector-btn secondary" type="button">Test Live Action Bridge</button>
+          <button id="btn-copy-audit" class="inspector-btn outline" type="button" disabled>Copy Markdown Audit</button>
+        </div>
+      </form>
+      <div id="status" class="inspector-status" role="status" aria-live="polite"></div>
+      <div id="summary" class="pill-row"></div>
+    </section>
+
+    <section class="inspector-card" aria-labelledby="checks-heading">
+      <h2 id="checks-heading">2. Pre-Flight Conformance Checklist &amp; Multi-Agent Topology</h2>
+      <div id="conformance-grid" class="check-grid"></div>
+      <div id="topology-grid" class="topology-grid"></div>
+      <details style="margin-top: 14px;">
+        <summary>Raw Discovery JSON</summary>
+        <pre id="inspect-out" class="inspector-pre" tabindex="0" role="region" aria-label="Raw discovery JSON output">Run "Inspect Site" to fetch live Open Agentic Web metadata.</pre>
+      </details>
+    </section>
+
+    <section class="inspector-card" aria-labelledby="bridge-heading">
+      <h2 id="bridge-heading">3. Interactive Cross-Origin Action Bridge Runner (<code>nsdeploy-actions-v1</code>)</h2>
+      <p class="muted">Connect over <code>MessageChannel</code> to inspect exposed public actions, select a read-only action, edit JSON arguments, and execute it live.</p>
+      <div id="bridge-controls" class="bridge-controls" hidden>
+        <label class="inspector-label" for="bridge-action-select">Exposed Bridge Action</label>
+        <select id="bridge-action-select" class="inspector-select"></select>
+        <div id="bridge-action-desc" class="muted small"></div>
+        <label class="inspector-label" for="bridge-args">JSON Arguments</label>
+        <textarea id="bridge-args" class="inspector-textarea" spellcheck="false">{}</textarea>
+        <div class="inspector-row">
+          <button id="btn-run-action" class="inspector-btn secondary" type="button">Run Selected Read Action Live</button>
+        </div>
       </div>
-      <div id="status" class="muted" style="margin-top: 10px;" role="status"></div>
-      <div id="summary" style="margin-top: 12px;"></div>
-    </section>
-
-    <section class="inspector-card">
-      <h2>2. Discovery &amp; Multi-Agent Topology Output</h2>
-      <pre id="inspect-out" class="inspector-pre">Click "Inspect Site" to fetch live Open Agentic Web metadata.</pre>
-    </section>
-
-    <section class="inspector-card">
-      <h2>3. Live Cross-Origin Action Bridge Output (<code>nsdeploy-actions-v1</code>)</h2>
-      <pre id="bridge-out" class="inspector-pre">Click "Test Live Action Bridge" to connect over MessageChannel, read the remote catalog, and execute the first exposed read-only action.</pre>
+      <pre id="bridge-out" class="inspector-pre" tabindex="0" role="region" aria-label="Live action bridge JSON output">Click "Test Live Action Bridge" to connect over MessageChannel, read the remote catalog, and execute the first zero-argument read-only action.</pre>
     </section>
   </main>
 
-  <script type="module">
-    import { inspectAgentSite, queryRemoteActionBridge } from "./tools/oaw-inspector.mjs";
-
-    const urlInput = document.getElementById("site-url");
-    const statusEl = document.getElementById("status");
-    const summaryEl = document.getElementById("summary");
-    const inspectOut = document.getElementById("inspect-out");
-    const bridgeOut = document.getElementById("bridge-out");
-    const btnInspect = document.getElementById("btn-inspect");
-    const btnBridge = document.getElementById("btn-bridge");
-
-    urlInput.value = new URL("./", window.location.href).href;
-    let lastReport = null;
-
-    function renderPills(report) {
-      const pills = [
-        `<span class="pill ok">Brand: ${report.brand}</span>`,
-        `<span class="pill ok">Networks: ${report.networks.length}</span>`,
-        `<span class="pill ${report.directByok ? "ok" : "warn"}">Direct BYOK: ${report.directByok}</span>`,
-        `<span class="pill ${report.selfContainedRuntime ? "ok" : "warn"}">Self-Contained Runtime: ${report.selfContainedRuntime}</span>`,
-        `<span class="pill ${report.bridge?.ok ? "ok" : "warn"}">Action Bridge: ${report.bridge?.ok ? "Ready" : "Not Found"}</span>`,
-      ];
-      summaryEl.innerHTML = pills.join("");
-    }
-
-    async function runInspect() {
-      btnInspect.disabled = true;
-      statusEl.textContent = "Inspecting Open Agentic Web files...";
-      try {
-        lastReport = await inspectAgentSite(urlInput.value.trim());
-        renderPills(lastReport);
-        inspectOut.textContent = JSON.stringify(lastReport, null, 2);
-        statusEl.textContent = `Inspected ${lastReport.brand} (${lastReport.networks.length} network, ${lastReport.declaredTools.length} declared tools).`;
-      } catch (err) {
-        statusEl.textContent = `Inspection failed: ${err.message}`;
-        inspectOut.textContent = String(err.stack || err.message);
-      } finally {
-        btnInspect.disabled = false;
-      }
-    }
-
-    async function runBridge() {
-      btnBridge.disabled = true;
-      statusEl.textContent = "Connecting to nsdeploy-actions-v1 action bridge...";
-      try {
-        if (!lastReport || lastReport.base !== new URL("./", urlInput.value.trim()).href) {
-          lastReport = await inspectAgentSite(urlInput.value.trim());
-          renderPills(lastReport);
-          inspectOut.textContent = JSON.stringify(lastReport, null, 2);
-        }
-        if (!lastReport.bridge?.bridgePageUrl) {
-          throw new Error("Target site does not declare actions.bridge in agent-manifest.json.");
-        }
-        const firstPass = await queryRemoteActionBridge(lastReport.bridge.bridgePageUrl);
-        const readAction = firstPass.catalog.find((a) => a.effect === "read");
-        const finalResult = readAction
-          ? await queryRemoteActionBridge(lastReport.bridge.bridgePageUrl, { actionName: readAction.name })
-          : firstPass;
-        bridgeOut.textContent = JSON.stringify(finalResult, null, 2);
-        statusEl.textContent = readAction
-          ? `Connected to bridge (${finalResult.catalog.length} exposed action) and executed '${readAction.name}' live.`
-          : `Connected to bridge (${finalResult.catalog.length} actions exposed; none marked effect: "read").`;
-      } catch (err) {
-        statusEl.textContent = `Bridge test failed: ${err.message}`;
-        bridgeOut.textContent = String(err.stack || err.message);
-      } finally {
-        btnBridge.disabled = false;
-      }
-    }
-
-    btnInspect.addEventListener("click", runInspect);
-    btnBridge.addEventListener("click", runBridge);
-    runInspect();
-  </script>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>OAW Inspector &amp; Bridge Client</strong> - Open-source community utility by BearSoft LLC <span aria-hidden="true">·</span> MIT License
+      </div>
+      <nav class="footer-links" aria-label="Inspector source links">
+        <a href="./index.html">CivicBid Exchange</a>
+        <a href="./tools/oaw-inspector.mjs">tools/oaw-inspector.mjs</a>
+        <a href="./bridge/bridge-actions.js">bridge/bridge-actions.js</a>
+      </nav>
+    </div>
+  </footer>
 </body>
 </html>

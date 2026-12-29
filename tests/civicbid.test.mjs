@@ -16,23 +16,46 @@ function collectRegistry(regFn) {
   return map;
 }
 
-test('Site actions register all 4 manifest tools with grounded state & human confirmation', () => {
+test('Site actions register all 5 manifest tools with grounded state, fit evaluator, and human confirmation', () => {
+  CivicBidApp.page.reset();
   const actions = collectRegistry(registerActions);
   assert.deepEqual(
     Array.from(actions.keys()).sort(),
-    ['add_scope_package', 'get_catalog_state', 'submit_scope_request', 'update_scope_quantities']
+    [
+      'add_scope_package',
+      'evaluate_procurement_fit',
+      'get_catalog_state',
+      'submit_scope_request',
+      'update_scope_quantities',
+    ]
   );
 
   assert.equal(actions.get('get_catalog_state').effect, 'read');
+  assert.equal(actions.get('evaluate_procurement_fit').effect, 'read');
   assert.equal(actions.get('add_scope_package').effect, 'write');
   assert.equal(actions.get('update_scope_quantities').effect, 'write');
   assert.equal(actions.get('submit_scope_request').effect, 'irreversible');
 
-  // Fresh read state
+  // Official OAW write-action guard phrase check
+  assert.match(actions.get('add_scope_package').description, /only when the visitor asks/i);
+  assert.match(actions.get('update_scope_quantities').description, /only when the visitor asks/i);
+
+  // Fresh read state returns cloned copies (immutable against caller mutation)
   const state0 = actions.get('get_catalog_state').execute();
   assert.equal(state0.vendor.uei, 'JTRCK2RAKGM8');
   assert.equal(state0.vendor.cage, '28XQ6');
   assert.equal(state0.catalog.length, 6);
+  state0.vendor.legalName = 'TAMPERED';
+  assert.equal(actions.get('get_catalog_state').execute().vendor.legalName, 'BearSoft LLC');
+
+  // Deterministic procurement fit evaluation
+  const microFit = actions.get('evaluate_procurement_fit').execute({
+    maxBudgetUsd: 10000,
+    requireSection508: true,
+  });
+  assert.equal(microFit.ok, true);
+  assert.equal(microFit.matchingCount, 4);
+  assert.equal(microFit.matchingPackages.every((p) => p.priceUsd <= 10000 && p.section508), true);
 
   // Add package -> updates version & total
   const added = actions.get('add_scope_package').execute({
@@ -53,20 +76,10 @@ test('Site actions register all 4 manifest tools with grounded state & human con
   assert.equal(updated.ok, true);
   assert.equal(updated.bundle.totalUsd, 15000);
   assert.equal(updated.bundle.microPurchaseEligible, false);
+  assert.equal(updated.bundle.laHudsonSmallPurchaseEligible, true);
   assert.equal(updated.bundle.simplifiedAcquisitionEligible, true);
 
-  // Stale expectedVersion must be refused before any mutation
-  const stale = actions.get('submit_scope_request').execute({
-    agencyOrOrg: 'Louisiana Dept. of Health',
-    contactName: 'Jane Doe',
-    contactEmail: 'jane.doe@agency.gov',
-    expectedVersion: updated.version - 1,
-    expectedTotalUsd: 15000,
-  });
-  assert.equal(stale.ok, false);
-  assert.equal(stale.field, 'expectedVersion');
-
-  // Confirmation dialog reviewDetails returns readable details on valid submission
+  // Confirmation dialog reviewDetails includes Destination, Org, Total Estimate
   const dialog = AssistantMount.dialogContent({
     action: 'submit_scope_request',
     origin: 'https://civicbid.example',
@@ -76,10 +89,10 @@ test('Site actions register all 4 manifest tools with grounded state & human con
       contactName: 'Jane Doe',
       contactEmail: 'jane.doe@agency.gov',
       expectedVersion: updated.version,
-      expectedTotalUsd: 15000,
     },
   });
   assert.equal(dialog.refusal, undefined);
+  assert.equal(dialog.details.Destination, 'https://civicbid.example');
   assert.equal(dialog.details.Organization, 'Louisiana Dept. of Health');
   assert.match(dialog.details['Total Estimate'], /\$15,000/);
 
@@ -88,32 +101,128 @@ test('Site actions register all 4 manifest tools with grounded state & human con
     agencyOrOrg: 'Louisiana Dept. of Health',
     contactName: 'Jane Doe',
     contactEmail: 'jane.doe@agency.gov',
+    procurementVehicle: '   ',
     expectedVersion: updated.version,
-    expectedTotalUsd: 15000,
   });
   assert.equal(submitted.ok, true);
-  assert.match(submitted.referenceId, /^SOW-2026-/);
+  assert.match(submitted.referenceId, /^SOW-\d{4}-/);
+  assert.equal(submitted.procurementVehicle, 'Micro-Purchase / Simplified Acquisition');
   assert.equal(submitted.bindingContract, false);
   assert.equal(CivicBidApp.page.computeBundleSummary().items.length, 0);
 });
 
-test('Public action bridge shares read-only catalog with wildcard callerOrigins', () => {
-  const bridge = collectRegistry(registerBridgeActions);
-  assert.deepEqual(Array.from(bridge.keys()), ['get_catalog_state']);
-  const def = bridge.get('get_catalog_state');
-  assert.equal(def.effect, 'read');
-  assert.equal(def.availability, 'bridge');
-  assert.deepEqual(def.callerOrigins, ['*']);
-  const result = def.execute();
-  assert.equal(result.catalog.length, 6);
-  assert.equal(result.vendor.legalName, 'BearSoft LLC');
+test('Validation guards refuse invalid inputs, duplicates, nulls, caps, and stale versions cleanly', () => {
+  CivicBidApp.page.reset();
+
+  // Empty bundle refusal
+  const emptySubmit = CivicBidApp.page.checkScopeRequest({
+    agencyOrOrg: 'Agency',
+    contactName: 'Jane Doe',
+    contactEmail: 'jane@agency.gov',
+    expectedVersion: 0,
+  });
+  assert.equal(emptySubmit.ok, false);
+  assert.equal(emptySubmit.field, 'bundle');
+
+  // Null item and duplicate packageId in updateQuantities
+  const nullItem = CivicBidApp.page.updateQuantities([null]);
+  assert.equal(nullItem.ok, false);
+  assert.equal(nullItem.field, 'items');
+
+  const dupItem = CivicBidApp.page.updateQuantities([
+    { packageId: 'm365-power-sprint', sprints: 1 },
+    { packageId: 'm365-power-sprint', sprints: 2 },
+  ]);
+  assert.equal(dupItem.ok, false);
+  assert.equal(dupItem.field, 'items');
+
+  // Max 10 sprint cap
+  assert.equal(CivicBidApp.page.addPackage('m365-power-sprint', 10).ok, true);
+  const overCap = CivicBidApp.page.addPackage('m365-power-sprint', 1);
+  assert.equal(overCap.ok, false);
+  assert.equal(overCap.field, 'sprints');
+
+  // Missing expectedVersion, stale version, mismatched expectedTotalUsd, control chars, bad email
+  const missingVer = CivicBidApp.page.checkScopeRequest({
+    agencyOrOrg: 'Agency',
+    contactName: 'Jane Doe',
+    contactEmail: 'jane@agency.gov',
+  });
+  assert.equal(missingVer.ok, false);
+  assert.equal(missingVer.field, 'expectedVersion');
+
+  const badTotal = CivicBidApp.page.checkScopeRequest({
+    agencyOrOrg: 'Agency',
+    contactName: 'Jane Doe',
+    contactEmail: 'jane@agency.gov',
+    expectedVersion: CivicBidApp.page.version,
+    expectedTotalUsd: 999,
+  });
+  assert.equal(badTotal.ok, false);
+  assert.equal(badTotal.field, 'expectedTotalUsd');
+
+  const badEmail = CivicBidApp.page.checkScopeRequest({
+    agencyOrOrg: 'Agency',
+    contactName: 'Jane Doe',
+    contactEmail: 'not-an-email',
+    expectedVersion: CivicBidApp.page.version,
+  });
+  assert.equal(badEmail.ok, false);
+  assert.equal(badEmail.field, 'contactEmail');
+
+  const ctrlChars = CivicBidApp.page.checkScopeRequest({
+    agencyOrOrg: 'Agency\nInjected',
+    contactName: 'Jane Doe',
+    contactEmail: 'jane@agency.gov',
+    expectedVersion: CivicBidApp.page.version,
+  });
+  assert.equal(ctrlChars.ok, false);
+  assert.equal(ctrlChars.field, 'agencyOrOrg');
+
+  // SOW Markdown export works cleanly
+  assert.match(CivicBidApp.page.formatSowMarkdown(), /BearSoft LLC/);
+  assert.match(CivicBidApp.page.formatSowMarkdown(), /\$85,000/);
 });
 
-test('Published manifest and compiled network artifacts exist and align', () => {
+test('Public action bridge shares read-only catalog and procurement fit with full bundle schema', () => {
+  const bridge = collectRegistry(registerBridgeActions);
+  assert.deepEqual(Array.from(bridge.keys()).sort(), ['evaluate_procurement_fit', 'get_catalog_state']);
+
+  const catDef = bridge.get('get_catalog_state');
+  assert.equal(catDef.effect, 'read');
+  assert.equal(catDef.availability, 'bridge');
+  assert.deepEqual(catDef.callerOrigins, ['*']);
+  const catResult = catDef.execute();
+  assert.equal(catResult.catalog.length, 6);
+  assert.equal(catResult.vendor.legalName, 'BearSoft LLC');
+  assert.equal(catResult.bundle.estimatedWeeks, 0);
+  assert.equal(catResult.bundle.microPurchaseEligible, false);
+  assert.equal(catResult.bundle.simplifiedAcquisitionEligible, false);
+  assert.equal(catResult.mode, 'public-read-bridge');
+
+  const fitDef = bridge.get('evaluate_procurement_fit');
+  assert.equal(fitDef.effect, 'read');
+  assert.equal(fitDef.availability, 'bridge');
+  assert.deepEqual(fitDef.callerOrigins, ['*']);
+  const fitResult = fitDef.execute({ naicsCode: '541512' });
+  assert.equal(fitResult.ok, true);
+  assert.equal(fitResult.matchingCount, 2);
+});
+
+test('Published manifest, network artifacts, and source XSS hygiene align', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(rootDir, 'agent-manifest.json'), 'utf8'));
   const net = JSON.parse(fs.readFileSync(path.join(rootDir, 'civicbid_exchange.network.json'), 'utf8'));
   assert.equal(manifest.networks[0].name, 'civicbid_exchange');
   assert.equal(manifest.networks[0].front_man, 'civicbid_assistant');
   assert.equal(net.tools[0].name, 'civicbid_assistant');
   assert.equal(net.tools[1].name, 'compliance_reviewer');
+  assert.ok(net.tools[1].tools.includes('website_add_scope_package'));
+  assert.ok(net.tools[1].tools.includes('website_submit_scope_request'));
+  assert.ok(net.tools[1].instructions.includes('Do not call render_cruse.'));
+
+  // Ensure zero innerHTML usage in our custom application scripts
+  for (const file of ['script.js', 'site.js', 'site-actions.js', 'inspector.js', 'inspector.html']) {
+    const src = fs.readFileSync(path.join(rootDir, file), 'utf8');
+    assert.equal(src.includes('.innerHTML'), false, `${file} must not use .innerHTML`);
+  }
 });

@@ -3,30 +3,52 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { inspectAgentSite } from "../tools/oaw-inspector.mjs";
+import { formatMarkdownAudit, inspectAgentSite, normalizeBaseUrl } from "../tools/oaw-inspector.mjs";
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-test("inspectAgentSite parses CivicBid Exchange manifest, 2-agent topology, and public bridge", async () => {
-  const baseUrl = "https://davendrabearsoft.github.io/civicbid-open-agentic-web/";
-
-  const mockFetch = async (url) => {
+function makeLocalMockFetch(baseUrl, { onRequest = null, overrides = {} } = {}) {
+  return async (url, init) => {
+    if (onRequest) onRequest(url, init);
+    if (Object.hasOwn(overrides, url)) {
+      return overrides[url];
+    }
     const rel = url.replace(baseUrl, "");
     const filePath = path.join(rootDir, rel);
-    const raw = await fs.readFile(filePath, "utf8");
-    return {
-      ok: true,
-      status: 200,
-      headers: new Map([["access-control-allow-origin", "*"]]),
-      json: async () => JSON.parse(raw),
-    };
+    try {
+      const raw = await fs.readFile(filePath, "utf8");
+      return {
+        ok: true,
+        status: 200,
+        headers: new Map([["access-control-allow-origin", "*"]]),
+        text: async () => raw,
+        json: async () => JSON.parse(raw),
+      };
+    } catch {
+      return {
+        ok: false,
+        status: 404,
+        headers: new Map(),
+        text: async () => "Not Found",
+      };
+    }
   };
+}
+
+test("inspectAgentSite parses CivicBid Exchange manifest, 2-agent topology, public bridge, and uses credentials: omit", async () => {
+  const baseUrl = "https://davendrabearsoft.github.io/civicbid-open-agentic-web/";
+  const seenInits = [];
+  const mockFetch = makeLocalMockFetch(baseUrl, {
+    onRequest: (_url, init) => seenInits.push(init),
+  });
 
   const report = await inspectAgentSite(baseUrl, { fetchImpl: mockFetch });
   assert.equal(report.brand, "CivicBid Exchange");
   assert.equal(report.directByok, true);
   assert.equal(report.selfContainedRuntime, true);
   assert.equal(report.linksOk, true);
+  assert.equal(report.wellKnown.nsdeploy, true);
+  assert.equal(report.wellKnown.nsdeployAgent, true);
   assert.equal(report.networks.length, 1);
   assert.equal(report.networks[0].agentCount, 2);
   assert.deepEqual(
@@ -35,4 +57,57 @@ test("inspectAgentSite parses CivicBid Exchange manifest, 2-agent topology, and 
   );
   assert.equal(report.bridge.ok, true);
   assert.equal(report.bridge.manifest.actions.module, "./bridge-actions.js");
+  assert.equal(report.conformanceChecks.every((c) => c.status === "pass"), true);
+  assert.equal(seenInits.every((i) => i?.credentials === "omit"), true);
+
+  const md = formatMarkdownAudit(report);
+  assert.match(md, /CivicBid Exchange/);
+  assert.match(md, /PASS/);
+});
+
+test("inspectAgentSite supports Spec §3.2 network URLs and handles non-JSON optional links.json cleanly", async () => {
+  const baseUrl = "https://davendrabearsoft.github.io/civicbid-open-agentic-web/";
+  const mockFetch = makeLocalMockFetch(baseUrl, {
+    overrides: {
+      [`${baseUrl}links.json`]: {
+        ok: true,
+        status: 200,
+        headers: new Map(),
+        text: async () => "<!doctype html><html>SPA fallback</html>",
+      },
+    },
+  });
+
+  const report = await inspectAgentSite(`${baseUrl}civicbid_exchange`, { fetchImpl: mockFetch });
+  assert.equal(report.base, baseUrl);
+  assert.equal(report.requestedNetwork, "civicbid_exchange");
+  assert.equal(report.linksOk, false);
+  assert.equal(report.networks.length, 1);
+  assert.equal(report.networks[0].name, "civicbid_exchange");
+});
+
+test("inspectAgentSite rejects cross-origin action bridge URLs and preserves dotted directory names", async () => {
+  assert.equal(normalizeBaseUrl("https://example.org/v0.3"), "https://example.org/v0.3/");
+  assert.equal(normalizeBaseUrl("https://example.org/site/index.html"), "https://example.org/site/");
+
+  const baseUrl = "https://site.example/app/";
+  const hostileManifest = {
+    brand: "Hostile",
+    networks: [],
+    actions: {
+      version: 1,
+      bridge: "https://evil.example/bridge.html",
+    },
+  };
+  const mockFetch = async (url) => {
+    if (url === `${baseUrl}agent-manifest.json`) {
+      const raw = JSON.stringify(hostileManifest);
+      return { ok: true, status: 200, headers: new Map(), text: async () => raw };
+    }
+    return { ok: false, status: 404, headers: new Map(), text: async () => "" };
+  };
+
+  const report = await inspectAgentSite(baseUrl, { fetchImpl: mockFetch });
+  assert.equal(report.bridge.ok, false);
+  assert.match(report.bridge.error, /publishing site's origin/i);
 });

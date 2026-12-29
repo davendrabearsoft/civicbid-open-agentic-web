@@ -3,7 +3,7 @@ import { CivicBidApp } from "./script.js";
 
 export class AssistantMount {
   static GREETING =
-    "I can look up BearSoft LLC's SAM.gov/NAICS/Hudson credentials, compare fixed-price public-sector sprint packages, assemble your Statement of Work bundle, and submit a non-binding RFP scope inquiry after your confirmation.";
+    "I can verify BearSoft LLC's SAM.gov/NAICS/Hudson credentials, evaluate federal/state acquisition thresholds, assemble your Statement of Work bundle, and submit a non-binding RFP scope inquiry after your confirmation.";
 
   static DIALOGS = {
     submit_scope_request: {
@@ -30,15 +30,19 @@ export class AssistantMount {
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
       const needsKey = AssistantMount.needsKey(booted.engine);
-      status.textContent = needsKey
-        ? "Assistant ready — add your AI provider key (Otari, OpenAI, Anthropic, Gemini, etc.) in AI model settings below."
-        : "Assistant connected to CivicBid Exchange.";
+      if (status) {
+        status.textContent = needsKey
+          ? "Assistant ready. Add your AI provider key (Otari, OpenAI, Anthropic, Gemini, etc.) in AI model settings below."
+          : "Assistant connected to CivicBid Exchange.";
+      }
       if (!needsKey) {
         AssistantMount.greet();
       }
       return booted.engine;
     } catch (error) {
-      status.textContent = "The assistant could not load. You can still use the catalog and SOW form directly.";
+      if (status) {
+        status.textContent = "The assistant could not load. You can still use the catalog and SOW form directly.";
+      }
       console.error("Assistant startup failed", error);
       return null;
     }
@@ -61,6 +65,7 @@ export class AssistantMount {
 
   static async review(items) {
     let confirmed = false;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const pageOrigin = new URL(document.URL).origin;
     if (items.length > 1) {
       for (const item of items) {
@@ -81,15 +86,16 @@ export class AssistantMount {
     } else {
       confirmed = await AssistantMount.defaultReview(items);
     }
-    AssistantMount.keepFocusInChat();
+    AssistantMount.restoreFocus(previousFocus);
     return confirmed;
   }
 
   static async consent(info) {
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const answer = AssistantMount.defaultConsent(info);
     AssistantMount.focusConsentCard();
     const decision = await answer;
-    AssistantMount.keepFocusInChat();
+    AssistantMount.restoreFocus(previousFocus);
     return decision;
   }
 
@@ -109,7 +115,7 @@ export class AssistantMount {
   static dialogContent(item) {
     let details = {};
     try {
-      details = AssistantMount.reviewDetails(item.action, item.arguments) || {};
+      details = AssistantMount.reviewDetails(item.action, item.arguments, item.origin) || {};
     } catch (error) {
       console.error("Could not prepare dialog details", error);
     }
@@ -121,7 +127,7 @@ export class AssistantMount {
     };
   }
 
-  static reviewDetails(action, args) {
+  static reviewDetails(action, args, origin = "") {
     if (action === "submit_scope_request") {
       const check = CivicBidApp.page.checkScopeRequest(args);
       if (!check.ok) {
@@ -130,14 +136,15 @@ export class AssistantMount {
       const pkgLines = check.summary.items
         .map((it) => `${it.sprints}x ${it.name} ($${it.lineTotalUsd.toLocaleString()})`)
         .join("; ");
-      return {
-        Organization: check.agencyOrOrg,
-        Contact: `${check.contactName} (${check.contactEmail})`,
-        Vehicle: check.procurementVehicle,
-        Packages: pkgLines,
-        "Total Estimate": `$${check.summary.totalUsd.toLocaleString()} (${check.summary.totalHours} hrs)`,
-        Terms: "Non-binding RFP scope inquiry (no online payment or contract obligation)",
-      };
+      const details = {};
+      if (origin) details.Destination = origin;
+      details.Organization = check.agencyOrOrg;
+      details.Contact = `${check.contactName} (${check.contactEmail})`;
+      details.Vehicle = check.procurementVehicle;
+      details.Packages = pkgLines;
+      details["Total Estimate"] = `$${check.summary.totalUsd.toLocaleString()} (${check.summary.totalHours} hrs)`;
+      details.Terms = "Non-binding RFP scope inquiry (no online payment or contract obligation)";
+      return details;
     }
     return {};
   }
@@ -146,12 +153,14 @@ export class AssistantMount {
     const dialog = document.createElement("dialog");
     dialog.className = "assistant-review";
     dialog.setAttribute("aria-labelledby", "assistant-review-title");
+    dialog.setAttribute("aria-describedby", "assistant-review-desc");
     const heading = document.createElement("h2");
     heading.id = "assistant-review-title";
     heading.textContent = content.title;
     heading.tabIndex = -1;
     heading.autofocus = true;
     const sentence = document.createElement("p");
+    sentence.id = "assistant-review-desc";
     sentence.textContent = content.sentence;
     dialog.append(heading, sentence);
 
@@ -177,15 +186,22 @@ export class AssistantMount {
       exact.open = true;
     }
 
+    const actions = document.createElement("div");
+    actions.className = "assistant-review-actions";
     const confirmButton = document.createElement("button");
+    confirmButton.type = "button";
+    confirmButton.className = "assistant-confirm";
     confirmButton.textContent = content.confirm;
     confirmButton.addEventListener("click", dialog.close.bind(dialog, "confirm"));
     const declineButton = document.createElement("button");
+    declineButton.type = "button";
     declineButton.className = "assistant-decline";
     declineButton.textContent = content.decline;
     declineButton.addEventListener("click", dialog.close.bind(dialog, "decline"));
+    actions.append(confirmButton, declineButton);
+
     dialog.addEventListener("close", AssistantMount.finishDialog.bind(null, dialog, resolve));
-    dialog.append(exact, confirmButton, declineButton);
+    dialog.append(exact, actions);
     document.body.append(dialog);
     dialog.showModal();
   }
@@ -195,13 +211,17 @@ export class AssistantMount {
     resolve(dialog.returnValue === "confirm");
   }
 
-  static keepFocusInChat() {
+  static restoreFocus(previousFocus) {
+    if (previousFocus && document.contains(previousFocus)) {
+      previousFocus.focus();
+      return;
+    }
     if (document.activeElement === document.body || document.activeElement === null) {
       document.querySelector("#ns-input")?.focus();
     }
   }
 }
 
-if (typeof window !== "undefined") {
+if (typeof window !== "undefined" && document.querySelector("#agent-app")) {
   await AssistantMount.start();
 }

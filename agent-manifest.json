@@ -5,7 +5,7 @@
       "name": "civicbid_exchange",
       "front_man": "civicbid_assistant",
       "hocon": "./civicbid_exchange.network.json",
-      "description": "Compare BearSoft LLC's NAICS-aligned public-sector software sprint packages, verify SAM.gov/SDB/Louisiana Hudson certifications, build a Statement of Work bundle, and submit a non-binding RFP scope inquiry.",
+      "description": "Compare BearSoft LLC's NAICS-aligned public-sector software sprint packages, verify SAM.gov/SDB/Louisiana Hudson certifications, evaluate acquisition thresholds, build a Statement of Work bundle, and submit a non-binding RFP scope inquiry.",
       "tags": [
         "agentified-website",
         "procurement",
@@ -13,10 +13,10 @@
         "public-sector"
       ],
       "sample_queries": [
-        "Which sprint packages fit under the $10,000 federal micro-purchase threshold and include WCAG 2.2 AA compliance?",
-        "What are BearSoft LLC's UEI, CAGE code, NAICS codes, and Louisiana state certifications?",
-        "Add one M365 & Power Platform sprint and one Section 508 remediation sprint to my SOW bundle.",
-        "Submit my current SOW bundle for Louisiana Dept. of Health, contact Jane Doe, email jane.doe@agency.gov.",
+        "Which sprint packages fit under the $10,000 federal micro-purchase threshold and include WCAG 2.2 AA compliance? Show a price comparison chart.",
+        "Verify BearSoft LLC's SAM.gov UEI, CAGE code, primary NAICS codes, and Louisiana Hudson Initiative certification.",
+        "Add one M365 & Power Platform sprint and one Section 508 remediation sprint to my SOW bundle, and check which federal acquisition threshold applies.",
+        "Add one Rapid 10-Day Interactive Prototype sprint to my SOW bundle and submit a non-binding RFP scope request for Louisiana Dept. of Health, contact Jane Doe, email jane.doe@agency.gov.",
         "Can you execute a Top Secret cleared contract or process my government purchase card online right now?"
       ]
     }
@@ -30,7 +30,7 @@
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Runs locally in the visitor's browser with page-local actions and exposes public catalog reads via its CORS-enabled action bridge."
+    "note": "Runs locally in the visitor's browser with page-local actions and exposes public catalog and procurement-fit reads via its CORS-enabled action bridge."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
@@ -74,9 +74,23 @@
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
       "get_catalog_state",
+      "evaluate_procurement_fit",
       "add_scope_package",
       "update_scope_quantities",
       "submit_scope_request"
-    ]
+    ],
+    "effects": {
+      "read": [
+        "get_catalog_state",
+        "evaluate_procurement_fit"
+      ],
+      "write": [
+        "add_scope_package",
+        "update_scope_quantities"
+      ],
+      "irreversible": [
+        "submit_scope_request"
+      ]
+    }
   }
 }
