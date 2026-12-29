@@ -63,10 +63,15 @@ export class GuidedDemo {
     engine.onActionConfirm = async (items) => {
       const step = [...GuidedDemo.steps.values()].at(-1);
       GuidedDemo.mark(step, "waiting", "Waiting for you");
-      const confirmed = await AssistantMount.review(items);
-      GuidedDemo.declined = !confirmed;
-      GuidedDemo.mark(step, confirmed ? "ok" : "no", confirmed ? "You confirmed" : "You said no");
-      return confirmed;
+      try {
+        const confirmed = await AssistantMount.review(items);
+        GuidedDemo.declined = !confirmed;
+        GuidedDemo.mark(step, confirmed ? "ok" : "no", confirmed ? "You confirmed" : "You said no");
+        return confirmed;
+      } catch (error) {
+        GuidedDemo.mark(step, "no", "Refused");
+        throw error;
+      }
     };
     engine.trace.addEventListener("event", ({ detail }) => GuidedDemo.follow(detail));
     return engine;
@@ -118,6 +123,7 @@ export class GuidedDemo {
     GuidedDemo.declined = false;
     GuidedDemo.agents.clear();
     GuidedDemo.steps.clear();
+    GuidedDemo.engine?.resetHistory?.();
     $("#demo-log").replaceChildren();
     $("#demo-body").hidden = true;
     CivicBidApp.page.endDemo();
