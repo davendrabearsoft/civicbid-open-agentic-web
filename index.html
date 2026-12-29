@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CivicBid Exchange - Open Agentic Public-Sector Capability &amp; SOW Hub</title>
+  <meta name="description" content="Compare BearSoft LLC's fixed-price public-sector software sprints, check them against current federal and Louisiana purchase limits, and build a Statement of Work, by hand or with an AI assistant that runs in your browser." />
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
   <link rel="agent-manifest" href="./agent-manifest.json" />
   <link rel="stylesheet" href="./styles.css" />
   <script type="module" src="./script.js"></script>
@@ -26,7 +28,7 @@
       <div class="cred-box" id="vendor-facts">
         <div><strong>Vendor:</strong> BearSoft LLC (New Orleans, LA)</div>
         <div><strong>SAM.gov:</strong> Active <span aria-hidden="true">·</span> UEI <code>JTRCK2RAKGM8</code> <span aria-hidden="true">·</span> CAGE <code>28XQ6</code></div>
-        <div><strong>Certifications:</strong> U.S. Small Business <span aria-hidden="true">·</span> SDB <span aria-hidden="true">·</span> NTDC <span aria-hidden="true">·</span> LA Hudson (SE) &amp; SEBD <code>#32724</code></div>
+        <div><strong>Status:</strong> U.S. Small Business <span aria-hidden="true">·</span> SDB <span aria-hidden="true">·</span> NTDC <span aria-hidden="true">·</span> LA Hudson (SE) &amp; SEBD <code>#32724</code></div>
         <div><strong>NAICS:</strong> <code>541511</code> (Primary), <code>541512</code>, <code>541519</code>, <code>518210</code></div>
         <div><strong>Contact:</strong> <a href="mailto:davendra@bearsoft.org">davendra@bearsoft.org</a> <span aria-hidden="true">·</span> (504) 358-8357 <span aria-hidden="true">·</span> <a href="https://www.bearsoft.org/gov/">bearsoft.org/gov</a></div>
       </div>
@@ -59,6 +61,7 @@
         <div id="bundle-status" class="sr-only" role="status" aria-live="polite"></div>
         <div id="bundle-items" class="bundle-items"></div>
         <div id="bundle-thresholds" class="bundle-thresholds" aria-live="polite"></div>
+        <p class="threshold-note">Limits from <a href="https://www.acquisition.gov/threshold-changes">FAR 2.101 (October 2025)</a> and <a href="https://gov.louisiana.gov/assets/ExecutiveOrders/2025/JML-Exective-Order-25-104.pdf">Louisiana order JML 25-104 (September 2025, PDF)</a>. A guide only: the buying agency decides which method applies, and the Louisiana limits do not cover professional or consulting contracts.</p>
         <div class="bundle-totals">
           <div><span>Estimated Hours</span><strong id="bundle-hours">0 hrs</strong></div>
           <div><span>Sprint Duration</span><strong id="bundle-weeks">0 sprint-wks</strong></div>
@@ -66,10 +69,11 @@
         </div>
 
         <form id="scope-form" class="scope-form" novalidate>
-          <h3>Submit Non-Binding RFP Scope Request</h3>
+          <h3>Prepare a Non-Binding Scope Request</h3>
+          <p class="muted small">Creates a request with a reference number that you can email to BearSoft. This page does not send it for you.</p>
           <label for="input-org">
             Agency or Prime Organization
-            <input id="input-org" name="agencyOrOrg" type="text" required minlength="2" maxlength="120" autocomplete="organization" placeholder="e.g. Louisiana Dept. of Health or Prime Partner" />
+            <input id="input-org" name="agencyOrOrg" type="text" required minlength="2" maxlength="120" autocomplete="organization" placeholder="Your agency or company" />
           </label>
           <label for="input-name">
             Contact Name
@@ -77,18 +81,19 @@
           </label>
           <label for="input-email">
             Work Email
-            <input id="input-email" name="contactEmail" type="email" required minlength="5" maxlength="120" autocomplete="email" placeholder="jane.doe@agency.gov" />
+            <input id="input-email" name="contactEmail" type="email" required minlength="5" maxlength="120" autocomplete="email" placeholder="jane.doe@example.gov" />
           </label>
           <label for="input-vehicle">
-            Target Set-Aside / Vehicle (Optional)
+            Purchase Method (Optional)
             <select id="input-vehicle" name="procurementVehicle">
-              <option value="Micro-Purchase / Simplified Acquisition">Micro-Purchase / Simplified Acquisition</option>
-              <option value="Small Disadvantaged Business (SDB) Set-Aside">Small Disadvantaged Business (SDB) Set-Aside</option>
-              <option value="Louisiana Hudson Initiative (SE #32724)">Louisiana Hudson Initiative (SE #32724)</option>
-              <option value="Prime Contractor Subcontract / Teaming">Prime Contractor Subcontract / Teaming</option>
+              <option value="Not decided yet">Not decided yet</option>
+              <option value="Federal micro-purchase or simplified acquisition">Federal micro-purchase or simplified acquisition</option>
+              <option value="Federal small business set-aside">Federal small business set-aside</option>
+              <option value="Louisiana small purchase (Hudson Initiative SE #32724)">Louisiana small purchase (Hudson Initiative SE #32724)</option>
+              <option value="Subcontract or teaming with a prime contractor">Subcontract or teaming with a prime contractor</option>
             </select>
           </label>
-          <button type="submit" class="btn-submit">Submit Demo Scope Request</button>
+          <button type="submit" class="btn-submit">Prepare Scope Request</button>
           <div id="form-feedback" class="form-feedback" role="status" aria-live="polite"></div>
         </form>
 
@@ -98,11 +103,11 @@
 
     <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
       <h2 id="assistant-heading">Ask CivicBid Exchange</h2>
-      <p>Query NAICS-aligned capability packages, verify federal/state set-aside thresholds, assemble a multi-sprint Statement of Work bundle, or prepare a confirmed non-binding RFP scope request right in your browser.</p>
+      <p>Ask about packages, prices and NAICS codes, check federal and Louisiana purchase limits, build a Statement of Work bundle, or prepare a non-binding scope request, right in your browser.</p>
       <p class="assistant-note">Your messages and this page's catalog/bundle data go directly to the LLM provider you choose in <strong>AI model settings</strong> below (Bring Your Own Key: CivicBid Exchange never sees your key or pays for your inference). You confirm anything that cannot be undone before it happens.</p>
       <div id="assistant-live-bundle" class="live-strip" role="status" aria-live="polite">Live SOW Bundle: 0 sprints ($0) - shared in real time with the browser agent network.</div>
       <div class="sample-queries-wrap">
-        <span class="sample-queries-label">Try a 1-click prompt:</span>
+        <span class="sample-queries-label">Pick a question to put it in the message box, then send it:</span>
         <div id="sample-queries" class="sample-queries" role="group" aria-label="Sample procurement prompts"></div>
       </div>
       <p id="assistant-status" role="status" aria-live="polite">Connecting the assistant... If this message stays, the assistant could not load. You can still use the page directly.</p>

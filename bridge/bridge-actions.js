@@ -39,7 +39,7 @@ class BridgeActions {
     return {
       name: "evaluate_procurement_fit",
       description:
-        "Deterministically filter BearSoft LLC's fixed-price sprint packages and classify Federal Micro-Purchase (<= $10K), Louisiana Hudson Small Purchase (<= $25K), and Federal Simplified Acquisition (<= $250K) eligibility. Public read-only data; changes nothing.",
+        "Deterministically filter BearSoft LLC's fixed-price sprint packages and compare prices with purchase limits: federal micro-purchase (up to $15,000), Louisiana small purchase (up to $30,000 with no quotes, up to $60,000 with three) and federal simplified acquisition (up to $350,000). Returns each limit's source. Public read-only data; changes nothing.",
       effect: "read",
       availability: "bridge",
       callerOrigins: BridgeActions.CALLERS,
@@ -63,8 +63,8 @@ class BridgeActions {
           },
           setAside: {
             type: "string",
-            enum: ["Small Business", "SDB", "NTDC", "LA Hudson (SE)", "LA SEBD"],
-            description: "Optional small-business or state set-aside program filter.",
+            enum: ["Small Business", "SDB", "LA Hudson (SE)", "LA SEBD"],
+            description: "Optional small-business program the package must be offered under.",
           },
           packageIds: {
             type: "array",

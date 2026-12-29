@@ -1,6 +1,9 @@
 // CivicBid Exchange - Core catalog, procurement fit evaluator, live SOW bundle state, and accessible DOM renderer.
 // Both the manual HTML page and the Open Agentic Web site-actions.js share CivicBidApp.page.
 
+// BearSoft's own statuses, so they are the same for every package.
+const VENDOR_PROGRAMS = ['Small Business', 'SDB', 'LA Hudson (SE)', 'LA SEBD'];
+
 const CAPABILITY_PACKAGES = [
   {
     id: 'm365-power-sprint',
@@ -11,7 +14,7 @@ const CAPABILITY_PACKAGES = [
     durationWeeks: 2,
     section508: true,
     clearanceRequired: false,
-    setAsideEligible: ['Small Business', 'SDB', 'LA Hudson (SE)', 'LA SEBD'],
+    setAsideEligible: VENDOR_PROGRAMS,
     description:
       'Configuration-first SharePoint, Power Automate, and Power Apps workflow automation replacing brittle spreadsheets and manual approvals inside existing Microsoft 365 tenants.',
     deliverables: [
@@ -29,7 +32,7 @@ const CAPABILITY_PACKAGES = [
     durationWeeks: 3,
     section508: true,
     clearanceRequired: false,
-    setAsideEligible: ['Small Business', 'SDB', 'LA Hudson (SE)', 'LA SEBD'],
+    setAsideEligible: VENDOR_PROGRAMS,
     description:
       'Zero-downtime REST/GraphQL facade and PostgreSQL migration layer wrapping legacy ERP, inventory, or case-management systems with automated validation tests.',
     deliverables: [
@@ -47,7 +50,7 @@ const CAPABILITY_PACKAGES = [
     durationWeeks: 2,
     section508: true,
     clearanceRequired: false,
-    setAsideEligible: ['Small Business', 'SDB', 'LA Hudson (SE)', 'LA SEBD'],
+    setAsideEligible: VENDOR_PROGRAMS,
     description:
       'Full keyboard navigation, ARIA landmark audit, screen-reader remediation, color contrast fixes, and VPAT 2.5 accessibility conformance reporting for public-facing portals.',
     deliverables: [
@@ -65,7 +68,7 @@ const CAPABILITY_PACKAGES = [
     durationWeeks: 3,
     section508: true,
     clearanceRequired: false,
-    setAsideEligible: ['Small Business', 'SDB', 'NTDC', 'LA Hudson (SE)'],
+    setAsideEligible: VENDOR_PROGRAMS,
     description:
       'Source-grounded private AI assistant deployed inside customer cloud boundaries (Vertex AI / Azure OpenAI / Bedrock) with citation verification and zero training on agency data.',
     deliverables: [
@@ -83,7 +86,7 @@ const CAPABILITY_PACKAGES = [
     durationWeeks: 2,
     section508: true,
     clearanceRequired: false,
-    setAsideEligible: ['Small Business', 'SDB', 'LA Hudson (SE)'],
+    setAsideEligible: VENDOR_PROGRAMS,
     description:
       'Production PostgreSQL backups, TLS/CSP security headers, zero-downtime CI/CD pipelines, and uptime telemetry for municipal and state web services.',
     deliverables: [
@@ -101,7 +104,7 @@ const CAPABILITY_PACKAGES = [
     durationWeeks: 2,
     section508: true,
     clearanceRequired: false,
-    setAsideEligible: ['Small Business', 'SDB', 'NTDC', 'LA Hudson (SE)', 'LA SEBD'],
+    setAsideEligible: VENDOR_PROGRAMS,
     description:
       'Clickable, browser-hosted working prototype plus technical architecture, risk register, and fixed-price roadmap ready for micro-purchase or SBIR/STTR Phase I evaluation.',
     deliverables: [
@@ -133,6 +136,7 @@ const VENDOR_PROFILE = {
   contactEmail: 'davendra@bearsoft.org',
   contactPhone: '(504) 358-8357',
   website: 'https://www.bearsoft.org/gov/',
+  source: 'Published by BearSoft LLC. Confirm registration at https://sam.gov by searching the UEI or CAGE code.',
   capabilityStatementPdf: 'https://www.bearsoft.org/BearSoft-LLC-Capability-Statement.pdf',
   limitations: [
     'Cannot accept online credit card payments or bind a legal government contract on this page (scope requests are non-binding inquiries only).',
@@ -142,18 +146,70 @@ const VENDOR_PROFILE = {
 };
 
 const SAMPLE_QUERIES = [
-  'Which sprint packages fit under the $10,000 federal micro-purchase threshold and include WCAG 2.2 AA compliance? Show a price comparison chart.',
-  "Verify BearSoft LLC's SAM.gov UEI, CAGE code, primary NAICS codes, and Louisiana Hudson Initiative certification.",
-  'Add one M365 & Power Platform sprint and one Section 508 remediation sprint to my SOW bundle, and check which federal acquisition threshold applies.',
-  'Add one Rapid 10-Day Interactive Prototype sprint to my SOW bundle and submit a non-binding RFP scope request for Louisiana Dept. of Health, contact Jane Doe, email jane.doe@agency.gov.',
+  'I have $8,000 left this year. Which sprint packages fit, and are they under the federal micro-purchase limit? Show a price comparison chart.',
+  "What are BearSoft LLC's SAM.gov UEI, CAGE code, NAICS codes, and Louisiana Hudson Initiative certification?",
+  'Add one Legacy Database & API sprint and one Section 508 remediation sprint to my SOW bundle, and check which federal and Louisiana purchase limits apply.',
+  'Add one Rapid 10-Day Interactive Prototype sprint to my SOW bundle and prepare a non-binding scope request for Example Parish Library, contact Jane Doe, email jane.doe@example.gov.',
   'Can you execute a Top Secret cleared contract or process my government purchase card online right now?',
 ];
 
+// Federal limits: FAR 2.101, raised on October 1, 2025.
+// Louisiana limits: Executive Order JML 25-104, signed September 16, 2025.
 const THRESHOLDS = {
-  FEDERAL_MICRO_PURCHASE_USD: 10000,
-  LA_HUDSON_SMALL_PURCHASE_USD: 25000,
-  FEDERAL_SIMPLIFIED_ACQUISITION_USD: 250000,
+  FEDERAL_MICRO_PURCHASE_USD: 15000,
+  LA_NO_QUOTES_USD: 30000,
+  LA_SMALL_PURCHASE_USD: 60000,
+  FEDERAL_SIMPLIFIED_ACQUISITION_USD: 350000,
 };
+
+const THRESHOLD_SOURCES = {
+  federal: {
+    rule: 'FAR 2.101, effective October 1, 2025',
+    url: 'https://www.acquisition.gov/threshold-changes',
+  },
+  louisiana: {
+    rule: 'Executive Order JML 25-104, signed September 16, 2025',
+    url: 'https://gov.louisiana.gov/assets/ExecutiveOrders/2025/JML-Exective-Order-25-104.pdf',
+  },
+  notes: [
+    'These limits are a guide. The buying agency decides which purchase method applies.',
+    'The Louisiana limits are for state agencies buying supplies or operating services. They do not cover professional or consulting service contracts.',
+    'From $30,000 to $60,000, a Louisiana agency may skip the three quotes when it buys from a certified small entrepreneurship, such as BearSoft, at a reasonable price.',
+    'A purchase may not be split up to stay under a limit.',
+  ],
+};
+
+const usd = (amount) => `$${amount.toLocaleString('en-US')}`;
+
+function classifyTotal(total) {
+  const T = THRESHOLDS;
+  let recommendedVehicle = 'None selected';
+  if (total > T.FEDERAL_SIMPLIFIED_ACQUISITION_USD) {
+    recommendedVehicle = 'Formal competitive RFP, or a subcontract under a prime contractor';
+  } else if (total > T.LA_SMALL_PURCHASE_USD) {
+    recommendedVehicle = `Federal simplified acquisition (up to ${usd(T.FEDERAL_SIMPLIFIED_ACQUISITION_USD)})`;
+  } else if (total > T.LA_NO_QUOTES_USD) {
+    recommendedVehicle = `Louisiana small purchase with three quotes (up to ${usd(T.LA_SMALL_PURCHASE_USD)}), or federal simplified acquisition (up to ${usd(T.FEDERAL_SIMPLIFIED_ACQUISITION_USD)})`;
+  } else if (total > T.FEDERAL_MICRO_PURCHASE_USD) {
+    recommendedVehicle = `Louisiana small purchase with no quotes required (up to ${usd(T.LA_NO_QUOTES_USD)}), or federal simplified acquisition (up to ${usd(T.FEDERAL_SIMPLIFIED_ACQUISITION_USD)})`;
+  } else if (total > 0) {
+    recommendedVehicle = `Federal micro-purchase (up to ${usd(T.FEDERAL_MICRO_PURCHASE_USD)}), or Louisiana small purchase with no quotes required (up to ${usd(T.LA_NO_QUOTES_USD)})`;
+  }
+  return {
+    microPurchaseEligible: total > 0 && total <= T.FEDERAL_MICRO_PURCHASE_USD,
+    louisianaNoQuotesEligible: total > 0 && total <= T.LA_NO_QUOTES_USD,
+    louisianaSmallPurchaseEligible: total > 0 && total <= T.LA_SMALL_PURCHASE_USD,
+    simplifiedAcquisitionEligible: total > 0 && total <= T.FEDERAL_SIMPLIFIED_ACQUISITION_USD,
+    recommendedVehicle,
+  };
+}
+
+// Every visitor's page counts on its own, so a random part keeps reference numbers apart.
+function newReferenceId() {
+  const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const picks = crypto.getRandomValues(new Uint8Array(6));
+  return `SOW-${new Date().getUTCFullYear()}-${Array.from(picks, (n) => letters[n % letters.length]).join('')}`;
+}
 
 function hasControlChars(str) {
   return /[\u0000-\u001f\u007f]/.test(str);
@@ -170,7 +226,6 @@ class CivicBidPage {
   constructor() {
     this.bundle = new Map(); // packageId -> sprintCount (1..10)
     this.version = 0;
-    this.requestSeq = 1001;
     this.latestRequest = null;
     this._lastStatusAnnouncement = '';
   }
@@ -178,7 +233,6 @@ class CivicBidPage {
   reset() {
     this.bundle.clear();
     this.version = 0;
-    this.requestSeq = 1001;
     this.latestRequest = null;
     this._lastStatusAnnouncement = '';
     this.render();
@@ -199,9 +253,7 @@ class CivicBidPage {
       totalUsd: 0,
       totalHours: 0,
       estimatedWeeks: 0,
-      microPurchaseEligible: false,
-      laHudsonSmallPurchaseEligible: false,
-      simplifiedAcquisitionEligible: false,
+      ...classifyTotal(0),
     };
   }
 
@@ -238,9 +290,7 @@ class CivicBidPage {
       totalUsd,
       totalHours,
       estimatedWeeks: totalWeeks,
-      microPurchaseEligible: totalUsd > 0 && totalUsd <= THRESHOLDS.FEDERAL_MICRO_PURCHASE_USD,
-      laHudsonSmallPurchaseEligible: totalUsd > 0 && totalUsd <= THRESHOLDS.LA_HUDSON_SMALL_PURCHASE_USD,
-      simplifiedAcquisitionEligible: totalUsd > 0 && totalUsd <= THRESHOLDS.FEDERAL_SIMPLIFIED_ACQUISITION_USD,
+      ...classifyTotal(totalUsd),
     };
   }
 
@@ -255,6 +305,9 @@ class CivicBidPage {
         field: 'naicsCode',
         reason: `Unsupported NAICS code "${opts.naicsCode}". Supported codes: ${VENDOR_PROFILE.naicsCodes.join(', ')}.`,
       };
+    }
+    if (opts.setAside !== undefined && !VENDOR_PROGRAMS.includes(opts.setAside)) {
+      return { ok: false, field: 'setAside', reason: `Unknown program "${opts.setAside}". Use one of: ${VENDOR_PROGRAMS.join(', ')}.` };
     }
 
     let pool = CAPABILITY_PACKAGES.slice();
@@ -275,8 +328,7 @@ class CivicBidPage {
       pool = pool.filter((p) => p.section508 === true);
     }
     if (opts.setAside) {
-      const needle = String(opts.setAside).toLowerCase();
-      pool = pool.filter((p) => p.setAsideEligible.some((s) => s.toLowerCase() === needle));
+      pool = pool.filter((p) => p.setAsideEligible.includes(opts.setAside));
     }
     if (typeof opts.maxBudgetUsd === 'number') {
       pool = pool.filter((p) => p.priceUsd <= opts.maxBudgetUsd);
@@ -287,23 +339,6 @@ class CivicBidPage {
     const combinedUsd = pool.reduce((sum, p) => sum + p.priceUsd, 0);
     const combinedHours = pool.reduce((sum, p) => sum + p.hours, 0);
     const combinedWeeks = pool.reduce((sum, p) => sum + p.durationWeeks, 0);
-
-    const classifyTotal = (usd) => ({
-      totalUsd: usd,
-      federalMicroPurchaseEligible: usd > 0 && usd <= THRESHOLDS.FEDERAL_MICRO_PURCHASE_USD,
-      laHudsonSmallPurchaseEligible: usd > 0 && usd <= THRESHOLDS.LA_HUDSON_SMALL_PURCHASE_USD,
-      federalSimplifiedAcquisitionEligible: usd > 0 && usd <= THRESHOLDS.FEDERAL_SIMPLIFIED_ACQUISITION_USD,
-      recommendedVehicle:
-        usd === 0
-          ? 'None selected'
-          : usd <= THRESHOLDS.FEDERAL_MICRO_PURCHASE_USD
-            ? 'Federal Micro-Purchase (<= $10,000) or Louisiana Hudson Small Purchase'
-            : usd <= THRESHOLDS.LA_HUDSON_SMALL_PURCHASE_USD
-              ? 'Louisiana Hudson Initiative Small Purchase (<= $25,000) or Federal Simplified Acquisition'
-              : usd <= THRESHOLDS.FEDERAL_SIMPLIFIED_ACQUISITION_USD
-                ? 'Federal Simplified Acquisition Threshold (<= $250,000) / SDB Set-Aside'
-                : 'Formal Competitive RFP / Prime Subcontract Teaming',
-    });
 
     const currentBundle = this.computeBundleSummary();
 
@@ -317,6 +352,7 @@ class CivicBidPage {
         packageIds: Array.isArray(opts.packageIds) ? opts.packageIds : null,
       },
       thresholdsUsd: structuredClone(THRESHOLDS),
+      thresholdSources: structuredClone(THRESHOLD_SOURCES),
       matchingPackages: pool.map((p) => ({
         id: p.id,
         name: p.name,
@@ -326,10 +362,12 @@ class CivicBidPage {
         durationWeeks: p.durationWeeks,
         section508: p.section508,
         setAsideEligible: [...p.setAsideEligible],
-        federalMicroPurchaseEligible: p.priceUsd <= THRESHOLDS.FEDERAL_MICRO_PURCHASE_USD,
+        microPurchaseEligible: p.priceUsd <= THRESHOLDS.FEDERAL_MICRO_PURCHASE_USD,
       })),
       matchingCount: pool.length,
       combinedMatchingEstimate: {
+        note: 'What it would cost to buy one of every matching package.',
+        totalUsd: combinedUsd,
         ...classifyTotal(combinedUsd),
         totalHours: combinedHours,
         estimatedWeeks: combinedWeeks,
@@ -338,6 +376,7 @@ class CivicBidPage {
         itemCount: currentBundle.itemCount,
         totalHours: currentBundle.totalHours,
         estimatedWeeks: currentBundle.estimatedWeeks,
+        totalUsd: currentBundle.totalUsd,
         ...classifyTotal(currentBundle.totalUsd),
       },
       vendorEligibility: {
@@ -352,12 +391,17 @@ class CivicBidPage {
   }
 
   getState() {
+    // The assistant reads this, and what it reads goes to the visitor's AI provider. So the
+    // name and email typed into the form stay out of it.
+    const { contactName, contactEmail, ...latestRequest } = this.latestRequest || {};
     return structuredClone({
       vendor: VENDOR_PROFILE,
       catalog: CAPABILITY_PACKAGES,
       bundle: this.computeBundleSummary(),
       version: this.version,
-      latestRequest: this.latestRequest,
+      latestRequest: this.latestRequest ? latestRequest : null,
+      thresholdsUsd: THRESHOLDS,
+      thresholdSources: THRESHOLD_SOURCES,
     });
   }
 
@@ -375,7 +419,7 @@ class CivicBidPage {
     }
     this.bundle.set(packageId, nextQty);
     this.version += 1;
-    this._lastStatusAnnouncement = `Added ${sprints} sprint of ${pkg.name}. Bundle total is $${this.computeBundleSummary().totalUsd.toLocaleString()}.`;
+    this._lastStatusAnnouncement = `Added ${sprints} sprint${sprints === 1 ? '' : 's'} of ${pkg.name}. Bundle total is $${this.computeBundleSummary().totalUsd.toLocaleString()}.`;
     this.render();
     return {
       ok: true,
@@ -477,7 +521,7 @@ class CivicBidPage {
       agencyOrOrg: org,
       contactName: name,
       contactEmail: email,
-      procurementVehicle: rawVehicle || 'Micro-Purchase / Simplified Acquisition',
+      procurementVehicle: rawVehicle || 'Not decided yet',
     };
   }
 
@@ -485,14 +529,15 @@ class CivicBidPage {
     const check = this.checkScopeRequest(args);
     if (!check.ok) return check;
 
-    const year = new Date().getUTCFullYear();
-    const refId = `SOW-${year}-${this.requestSeq++}`;
+    const refId = newReferenceId();
     const receipt = {
       ok: true,
       referenceId: refId,
-      status: 'SUBMITTED_DEMO_INQUIRY',
+      status: 'PREPARED_NOT_SENT',
+      sentToVendor: false,
+      nextStep: `This page has not sent anything to BearSoft. To send the request, use the "Email this request to BearSoft" link next to the receipt.`,
       bindingContract: false,
-      submittedAt: new Date().toISOString(),
+      preparedAt: new Date().toISOString(),
       agencyOrOrg: check.agencyOrOrg,
       contactName: check.contactName,
       contactEmail: check.contactEmail,
@@ -508,7 +553,7 @@ class CivicBidPage {
     this.latestRequest = receipt;
     this.bundle.clear();
     this.version += 1;
-    this._lastStatusAnnouncement = `Submitted non-binding scope inquiry ${refId} for $${receipt.totalUsd.toLocaleString()}.`;
+    this._lastStatusAnnouncement = `Prepared scope request ${refId} for $${receipt.totalUsd.toLocaleString()}. Email it to BearSoft to send it.`;
 
     // Clear stale validation feedback without stealing focus from chat/dialog.
     if (typeof document !== 'undefined') {
@@ -516,7 +561,7 @@ class CivicBidPage {
       if (fb) {
         fb.className = 'form-feedback ok';
         fb.setAttribute('role', 'status');
-        fb.textContent = `Submitted non-binding scope inquiry ${refId}.`;
+        fb.textContent = `Scope request ${refId} is ready. Email it below to send it.`;
       }
     }
 
@@ -545,10 +590,28 @@ class CivicBidPage {
       lines.push('');
       lines.push(`- **Total Hours:** ${summary.totalHours} hrs (~${summary.estimatedWeeks} sprint-weeks)`);
       lines.push(`- **Total Fixed Estimate:** $${summary.totalUsd.toLocaleString()} (Non-binding ROM estimate)`);
-      lines.push(`- **Federal Micro-Purchase (<= $10K):** ${summary.microPurchaseEligible ? 'Eligible' : 'Exceeds $10K'}`);
-      lines.push(`- **Federal Simplified Acquisition (<= $250K):** ${summary.simplifiedAcquisitionEligible ? 'Eligible' : 'Exceeds $250K'}`);
+      lines.push(`- **Possible purchase path:** ${summary.recommendedVehicle}. The buying agency decides.`);
     }
     return lines.join('\n');
+  }
+
+  // A ready-to-send email in the visitor's own mail program. Nothing is sent from this page.
+  requestMailto() {
+    const q = this.latestRequest;
+    if (!q) return '';
+    const body = [
+      `Scope request ${q.referenceId}`,
+      '',
+      `Organization: ${q.agencyOrOrg}`,
+      `Contact: ${q.contactName} (${q.contactEmail})`,
+      `Purchase method: ${q.procurementVehicle}`,
+      '',
+      ...q.items.map((it) => `${it.sprints} x ${it.name}: ${usd(it.lineTotalUsd)}`),
+      `Total estimate: ${usd(q.totalUsd)} (${q.totalHours} hours)`,
+      '',
+      'This is a non-binding request, not a contract.',
+    ].join('\r\n');
+    return `mailto:${VENDOR_PROFILE.contactEmail}?subject=${encodeURIComponent(`Scope request ${q.referenceId}`)}&body=${encodeURIComponent(body)}`;
   }
 
   render(focusRestore = null) {
@@ -610,7 +673,6 @@ class CivicBidPage {
         addBtn.type = 'button';
         addBtn.className = 'btn-add';
         addBtn.dataset.addPkg = pkg.id;
-        addBtn.setAttribute('aria-label', `Add ${pkg.name} sprint to SOW bundle`);
         addBtn.textContent = '+ Add Sprint';
         actions.append(idLabel, addBtn);
 
@@ -636,6 +698,8 @@ class CivicBidPage {
         const cur = this.bundle.get(btn.dataset.addPkg) || 0;
         btn.disabled = cur >= 10;
         btn.textContent = cur >= 10 ? 'Max (10)' : '+ Add Sprint';
+        // The name starts with the words on the button, so voice control can find it (WCAG 2.5.3).
+        btn.setAttribute('aria-label', `${btn.textContent}: ${this.getPackage(btn.dataset.addPkg).name}`);
       }
     }
 
@@ -710,18 +774,20 @@ class CivicBidPage {
       if (summary.itemCount === 0) {
         const badge = document.createElement('span');
         badge.className = 'threshold-pill neutral';
-        badge.textContent = 'Add sprints to classify federal/state acquisition thresholds';
+        badge.textContent = 'Add sprints to see which federal and Louisiana limits apply';
         nodes.push(badge);
       } else {
-        const micro = document.createElement('span');
-        micro.className = `threshold-pill ${summary.microPurchaseEligible ? 'ok' : 'warn'}`;
-        micro.textContent = summary.microPurchaseEligible ? 'Federal Micro-Purchase Eligible (<= $10K)' : 'Above $10K Micro-Purchase';
-        nodes.push(micro);
-
-        const sat = document.createElement('span');
-        sat.className = `threshold-pill ${summary.simplifiedAcquisitionEligible ? 'ok' : 'warn'}`;
-        sat.textContent = summary.simplifiedAcquisitionEligible ? 'Federal SAT Eligible (<= $250K)' : 'Above $250K SAT';
-        nodes.push(sat);
+        const T = THRESHOLDS;
+        const pill = (ok, yes, no) => {
+          const el = document.createElement('span');
+          el.className = `threshold-pill ${ok ? 'ok' : 'warn'}`;
+          el.textContent = ok ? yes : no;
+          nodes.push(el);
+        };
+        pill(summary.microPurchaseEligible, `Federal micro-purchase (up to ${usd(T.FEDERAL_MICRO_PURCHASE_USD)})`, `Over the ${usd(T.FEDERAL_MICRO_PURCHASE_USD)} federal micro-purchase limit`);
+        if (summary.louisianaNoQuotesEligible) pill(true, `Louisiana: no quotes required (up to ${usd(T.LA_NO_QUOTES_USD)})`);
+        else pill(summary.louisianaSmallPurchaseEligible, `Louisiana: three quotes (up to ${usd(T.LA_SMALL_PURCHASE_USD)})`, `Over the ${usd(T.LA_SMALL_PURCHASE_USD)} Louisiana small purchase limit`);
+        pill(summary.simplifiedAcquisitionEligible, `Federal simplified acquisition (up to ${usd(T.FEDERAL_SIMPLIFIED_ACQUISITION_USD)})`, `Over the ${usd(T.FEDERAL_SIMPLIFIED_ACQUISITION_USD)} simplified acquisition limit`);
       }
       badgesEl.replaceChildren(...nodes);
     }
@@ -738,10 +804,10 @@ class CivicBidPage {
         liveStrip.textContent = 'Live SOW Bundle: 0 sprints ($0) - shared in real time with the browser agent network.';
       } else {
         const tier = summary.microPurchaseEligible
-          ? 'Micro-Purchase <= $10K'
+          ? 'within the federal micro-purchase limit'
           : summary.simplifiedAcquisitionEligible
-            ? 'SAT <= $250K'
-            : 'Formal RFP';
+            ? 'within the federal simplified acquisition limit'
+            : 'formal RFP';
         liveStrip.textContent = `Live SOW Bundle: ${summary.itemCount} sprint${summary.itemCount === 1 ? '' : 's'}, ${summary.totalHours} hrs, $${summary.totalUsd.toLocaleString()} (${tier}).`;
       }
     }
@@ -756,16 +822,22 @@ class CivicBidPage {
     if (receiptEl && this.latestRequest) {
       receiptEl.hidden = false;
       const strong = document.createElement('strong');
-      strong.textContent = `Demo Scope Request Logged (${this.latestRequest.referenceId})`;
+      strong.textContent = `Scope request ready (${this.latestRequest.referenceId})`;
       const line1 = document.createElement('div');
       line1.append(`Org: ${this.latestRequest.agencyOrOrg}`, makeSep(), `Contact: ${this.latestRequest.contactName}`);
       const line2 = document.createElement('div');
       line2.append(
         `Total Estimate: $${this.latestRequest.totalUsd.toLocaleString()} (${this.latestRequest.totalHours} hrs)`,
         makeSep(),
-        'Non-binding demo inquiry.'
+        'Non-binding'
       );
-      receiptEl.replaceChildren(strong, line1, line2);
+      const line3 = document.createElement('p');
+      line3.textContent = 'Nothing has been sent yet. This opens the request in your own email program:';
+      const mail = document.createElement('a');
+      mail.href = this.requestMailto();
+      mail.className = 'receipt-mail';
+      mail.textContent = 'Email this request to BearSoft';
+      receiptEl.replaceChildren(strong, line1, line2, line3, mail);
     }
 
     if (focusRestore && listEl) {
@@ -786,6 +858,8 @@ export class CivicBidApp {
     return structuredClone({
       vendor: VENDOR_PROFILE,
       catalog: CAPABILITY_PACKAGES,
+      thresholdsUsd: THRESHOLDS,
+      thresholdSources: THRESHOLD_SOURCES,
     });
   }
 
@@ -847,7 +921,7 @@ export class CivicBidApp {
       }
     });
 
-    // Clickable sample query chips that populate the assistant input in 1 click.
+    // Sample questions. Choosing one puts it in the message box, ready to send.
     const chipsContainer = document.getElementById('sample-queries');
     if (chipsContainer) {
       const chips = SAMPLE_QUERIES.map((query) => {
@@ -917,7 +991,7 @@ export class CivicBidApp {
         if (fb) {
           fb.className = 'form-feedback ok';
           fb.setAttribute('role', 'status');
-          fb.textContent = `Submitted non-binding scope inquiry ${res.referenceId}.`;
+          fb.textContent = `Scope request ${res.referenceId} is ready. Email it below to send it.`;
         }
         form.reset();
       }

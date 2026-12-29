@@ -5,7 +5,7 @@
       "name": "civicbid_exchange",
       "front_man": "civicbid_assistant",
       "hocon": "./civicbid_exchange.network.json",
-      "description": "Compare BearSoft LLC's NAICS-aligned public-sector software sprint packages, verify SAM.gov/SDB/Louisiana Hudson certifications, evaluate acquisition thresholds, build a Statement of Work bundle, and submit a non-binding RFP scope inquiry.",
+      "description": "Compare BearSoft LLC's fixed-price public-sector software sprints, look up its SAM.gov and Louisiana certification details, check prices against federal and Louisiana purchase limits, build a Statement of Work bundle, and prepare a non-binding scope request.",
       "tags": [
         "agentified-website",
         "procurement",
@@ -13,10 +13,10 @@
         "public-sector"
       ],
       "sample_queries": [
-        "Which sprint packages fit under the $10,000 federal micro-purchase threshold and include WCAG 2.2 AA compliance? Show a price comparison chart.",
-        "Verify BearSoft LLC's SAM.gov UEI, CAGE code, primary NAICS codes, and Louisiana Hudson Initiative certification.",
-        "Add one M365 & Power Platform sprint and one Section 508 remediation sprint to my SOW bundle, and check which federal acquisition threshold applies.",
-        "Add one Rapid 10-Day Interactive Prototype sprint to my SOW bundle and submit a non-binding RFP scope request for Louisiana Dept. of Health, contact Jane Doe, email jane.doe@agency.gov.",
+        "I have $8,000 left this year. Which sprint packages fit, and are they under the federal micro-purchase limit? Show a price comparison chart.",
+        "What are BearSoft LLC's SAM.gov UEI, CAGE code, NAICS codes, and Louisiana Hudson Initiative certification?",
+        "Add one Legacy Database & API sprint and one Section 508 remediation sprint to my SOW bundle, and check which federal and Louisiana purchase limits apply.",
+        "Add one Rapid 10-Day Interactive Prototype sprint to my SOW bundle and prepare a non-binding scope request for Example Parish Library, contact Jane Doe, email jane.doe@example.gov.",
         "Can you execute a Top Secret cleared contract or process my government purchase card online right now?"
       ]
     }

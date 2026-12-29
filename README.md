@@ -2,7 +2,18 @@
 
 > **Built for the Open Agentic Web Challenge (Cognizant AI Lab, MIT Project NANDA, Mozilla, AWS)** by **BearSoft LLC**
 
-**CivicBid Exchange** is an Open Agentic Web (MVP Profile 0.3) static web application that turns public-sector software procurement capabilities, NAICS codes, SAM.gov/SDB/Louisiana Hudson certifications, acquisition threshold checks, and fixed-price sprint estimation into a **browser-executable, interoperable multi-agent network**.
+**CivicBid Exchange** is an Open Agentic Web (MVP Profile 0.3) static web application that turns a small software vendor's capability statement into something a government buyer, or the buyer's own AI agent, can question. It holds BearSoft's fixed-price sprints, NAICS codes and SAM.gov and Louisiana certification details, checks any bundle against current federal and Louisiana purchase limits, and prepares a Statement of Work request. The page works by hand with no AI key; the assistant uses the visitor's own.
+
+### Purchase limits it uses
+
+| Limit | Amount | Source |
+| --- | --- | --- |
+| Federal micro-purchase | $15,000 | [FAR 2.101, October 1, 2025](https://www.acquisition.gov/threshold-changes) |
+| Federal simplified acquisition | $350,000 | [FAR 2.101, October 1, 2025](https://www.acquisition.gov/threshold-changes) |
+| Louisiana state small purchase, no quotes required | $30,000 | [Executive Order JML 25-104](https://gov.louisiana.gov/assets/ExecutiveOrders/2025/JML-Exective-Order-25-104.pdf) |
+| Louisiana state small purchase, three quotes | $60,000 | [Executive Order JML 25-104](https://gov.louisiana.gov/assets/ExecutiveOrders/2025/JML-Exective-Order-25-104.pdf) |
+
+They are a guide: the buying agency decides which method applies, and the Louisiana limits do not cover professional or consulting service contracts.
 
 ---
 
@@ -18,21 +29,21 @@
 - **100% Client-Side Browser Execution (Zero Server Inference Cost):** Runs directly inside the visitor's browser using the Open Agentic Web reference runtime (`./runtime/`) with **Bring-Your-Own-Key (BYOK)** inference supporting **Mozilla Otari**, **OpenAI**, **Anthropic**, **Google Gemini**, **OpenRouter**, **Groq**, and custom OpenAI-compatible routers.
 - **2-Agent Declarative Neuro SAN Network (`civicbid_exchange.hocon` -> `civicbid_exchange.network.json`):**
   1. `civicbid_assistant` (*Front Agent*): Grounded procurement advisor with CRUSE rich component rendering (`table`, `choice`, `form`, `chart`, `info`), orchestrating live catalog reads, deterministic threshold evaluations, and SOW bundle updates.
-  2. `compliance_reviewer` (*Specialist Agent*): Isolates federal/state set-aside threshold verification (`$10K` Federal Micro-Purchase, `$25K` LA Hudson Small Purchase, `$250K` Federal Simplified Acquisition) and is the **only** agent permitted to invoke the irreversible `website_submit_scope_request` action.
-- **Shared Page & Agent State (`site-actions.js`):** Both the interactive WCAG 2.2 AA storefront UI and the browser agents operate on the exact same `CivicBidApp.page` state (rendered 100% with safe DOM construction, zero `innerHTML`):
-  - `get_catalog_state` (`read`) - live vendor credentials (`UEI JTRCK2RAKGM8`, `CAGE 28XQ6`, `LA Hudson #32724`), 6 fixed-price sprints, bundle totals, and version.
-  - `evaluate_procurement_fit` (`read`) - deterministic filtering and threshold classification by budget, NAICS code, Section 508 requirement, set-aside program, or package IDs.
+  2. `compliance_reviewer` (*Specialist Agent*): Checks a bundle against federal and Louisiana purchase limits, and is the **only** agent permitted to invoke the irreversible `website_submit_scope_request` action.
+- **Shared Page & Agent State (`site-actions.js`):** Both the storefront page (built to WCAG 2.2 AA and scanned with axe) and the browser agents operate on the exact same `CivicBidApp.page` state (rendered 100% with safe DOM construction, zero `innerHTML`):
+  - `get_catalog_state` (`read`) - BearSoft's published vendor details (`UEI JTRCK2RAKGM8`, `CAGE 28XQ6`, `LA Hudson #32724`), 6 fixed-price sprints, bundle totals, and version.
+  - `evaluate_procurement_fit` (`read`) - filters packages by budget, NAICS code, Section 508 requirement, small-business program, or package IDs, and says which purchase limits each total falls under. Plain code decides this, not the model.
   - `add_scope_package` (`write`, reversible) - adds sprints to the visible SOW bundle.
   - `update_scope_quantities` (`write`, reversible) - updates or removes sprint counts.
-  - `submit_scope_request` (`irreversible`, human-confirmed) - validates `expectedVersion` (and optional `expectedTotalUsd`), opens an accessible `<dialog>` showing destination origin, exact packages, fixed total, and non-binding terms before executing.
-- **Cross-Origin Public Read Bridge (`bridge/bridge-actions.js`):** Shares both `get_catalog_state` and `evaluate_procurement_fit` with `callerOrigins: ["*"]` and CORS headers (`_headers` / `vercel.json`), allowing **any external Open Agentic Website or visiting procurement agent** to query CivicBid Exchange programmatically without exposing visitor session state.
+  - `submit_scope_request` (`irreversible`, human-confirmed) - validates `expectedVersion` (and optional `expectedTotalUsd`), opens an accessible `<dialog>` showing the exact packages, total, and non-binding terms before executing. It then issues a reference number and a link that emails the request to BearSoft. The page itself sends nothing.
+- **Cross-Origin Public Read Bridge (`bridge/bridge-actions.js`):** Shares both `get_catalog_state` and `evaluate_procurement_fit` with `callerOrigins: ["*"]`. GitHub Pages sends the needed CORS header itself; `_headers` and `vercel.json` do the same on Netlify, Cloudflare Pages and Vercel. This lets **any external Open Agentic Website or visiting procurement agent** query CivicBid Exchange programmatically without exposing visitor session state.
 
 ---
 
 ## Community Building Block: Open Agentic Web Inspector & Bridge Client
 
 Built and shared under the MIT License for other Open Agentic Web developers:
-- **`tools/oaw-inspector.mjs`** - Zero-dependency ES module (browser + Node.js 22+ CLI) that discovers any MVP 0.3 Open Agentic Website (`agent-manifest.json`, `links.json`, `.well-known/*`, `agent-mcp.json`, network agent boundaries, and action bridge) using `credentials: "omit"` (Spec §3.4), runs a pre-flight conformance checklist, and invokes public read actions over `nsdeploy-actions-v1`.
+- **`tools/oaw-inspector.mjs`** - Zero-dependency ES module (browser + Node.js 22+ CLI) that discovers any MVP 0.3 Open Agentic Website (`agent-manifest.json`, `links.json`, `.well-known/*`, `agent-mcp.json`, network agent boundaries, and action bridge) using `credentials: "omit"` (Spec §3.4), runs quick checks of the published files, and invokes public read actions over `nsdeploy-actions-v1`.
   ```bash
   node tools/oaw-inspector.mjs https://davendrabearsoft.github.io/civicbid-open-agentic-web/
   ```
@@ -40,14 +51,26 @@ Built and shared under the MIT License for other Open Agentic Web developers:
 
 ---
 
-## Local Testing & Official Stage 1 Conformance Check
+## Testing
 
 ```bash
-# Run full unit & conformance test suite
+# Unit tests
 npm test
 
-# Run the CLI pre-flight audit against the live site
+# Both pages in Chrome, with a scripted stand-in for the AI model
+npm run test:browser
+
+# After editing civicbid_exchange.hocon, write civicbid_exchange.network.json again
+npm run build:network
+
+# Quick checks of the live site's published files
 node tools/oaw-inspector.mjs https://davendrabearsoft.github.io/civicbid-open-agentic-web/
+```
+
+The official Stage 1 check lives in the challenge's repository. From a copy of [cognizant-ai-labs/agentic-web](https://github.com/cognizant-ai-labs/agentic-web):
+
+```bash
+node conformance/check_site.mjs https://davendrabearsoft.github.io/civicbid-open-agentic-web/
 ```
 
 ---

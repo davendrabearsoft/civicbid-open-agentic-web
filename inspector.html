@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Open Agentic Web Inspector &amp; Bridge Tester - CivicBid Exchange</title>
+  <meta name="description" content="Paste any Open Agentic Website's address to see its manifest, agents and quick checks, and to run its public read-only actions." />
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="./styles.css" />
   <script type="module" src="./inspector.js"></script>
 </head>
@@ -40,6 +42,7 @@
 
     <section class="inspector-card" aria-labelledby="checks-heading">
       <h2 id="checks-heading">2. Pre-Flight Conformance Checklist &amp; Multi-Agent Topology</h2>
+      <p class="muted">Quick checks of the published files. For the full Stage 1 result, run the challenge's own <a href="https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md">conformance check</a>.</p>
       <div id="conformance-grid" class="check-grid"></div>
       <div id="topology-grid" class="topology-grid"></div>
       <details style="margin-top: 14px;">

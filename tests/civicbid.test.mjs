@@ -7,6 +7,7 @@ import { CivicBidApp } from '../script.js';
 import { registerActions } from '../site-actions.js';
 import { registerActions as registerBridgeActions } from '../bridge/bridge-actions.js';
 import { AssistantMount } from '../site.js';
+import { parseHocon } from '../runtime/hocon.js';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -50,12 +51,12 @@ test('Site actions register all 5 manifest tools with grounded state, fit evalua
 
   // Deterministic procurement fit evaluation
   const microFit = actions.get('evaluate_procurement_fit').execute({
-    maxBudgetUsd: 10000,
+    maxBudgetUsd: 8000,
     requireSection508: true,
   });
   assert.equal(microFit.ok, true);
-  assert.equal(microFit.matchingCount, 4);
-  assert.equal(microFit.matchingPackages.every((p) => p.priceUsd <= 10000 && p.section508), true);
+  assert.equal(microFit.matchingCount, 3);
+  assert.equal(microFit.matchingPackages.every((p) => p.priceUsd <= 8000 && p.section508 && p.microPurchaseEligible), true);
 
   // Add package -> updates version & total
   const added = actions.get('add_scope_package').execute({
@@ -75,9 +76,8 @@ test('Site actions register all 5 manifest tools with grounded state, fit evalua
   });
   assert.equal(updated.ok, true);
   assert.equal(updated.bundle.totalUsd, 15000);
-  assert.equal(updated.bundle.microPurchaseEligible, false);
-  assert.equal(updated.bundle.laHudsonSmallPurchaseEligible, true);
-  assert.equal(updated.bundle.simplifiedAcquisitionEligible, true);
+  assert.equal(updated.bundle.microPurchaseEligible, true, '$15,000 is exactly at the limit, which counts as within it');
+  assert.equal(updated.bundle.louisianaNoQuotesEligible, true);
 
   // Confirmation dialog reviewDetails includes Destination, Org, Total Estimate
   const dialog = AssistantMount.dialogContent({
@@ -92,7 +92,7 @@ test('Site actions register all 5 manifest tools with grounded state, fit evalua
     },
   });
   assert.equal(dialog.refusal, undefined);
-  assert.equal(dialog.details.Destination, 'https://civicbid.example');
+  assert.equal(dialog.details.Site, 'https://civicbid.example');
   assert.equal(dialog.details.Organization, 'Louisiana Dept. of Health');
   assert.match(dialog.details['Total Estimate'], /\$15,000/);
 
@@ -105,10 +105,61 @@ test('Site actions register all 5 manifest tools with grounded state, fit evalua
     expectedVersion: updated.version,
   });
   assert.equal(submitted.ok, true);
-  assert.match(submitted.referenceId, /^SOW-\d{4}-/);
-  assert.equal(submitted.procurementVehicle, 'Micro-Purchase / Simplified Acquisition');
+  assert.match(submitted.referenceId, /^SOW-\d{4}-[A-Z2-9]{6}$/);
+  assert.equal(submitted.procurementVehicle, 'Not decided yet');
+  assert.equal(submitted.sentToVendor, false);
   assert.equal(submitted.bindingContract, false);
   assert.equal(CivicBidApp.page.computeBundleSummary().items.length, 0);
+
+  // The email carries the whole request, and what the assistant reads later has no contact details.
+  const mail = CivicBidApp.page.requestMailto();
+  assert.ok(mail.startsWith('mailto:davendra@bearsoft.org?subject='));
+  const body = decodeURIComponent(mail.split('&body=')[1]);
+  for (const part of [submitted.referenceId, 'Louisiana Dept. of Health', 'jane.doe@agency.gov', '$15,000']) assert.ok(body.includes(part), part);
+  const later = actions.get('get_catalog_state').execute().latestRequest;
+  assert.equal(later.referenceId, submitted.referenceId);
+  assert.equal('contactName' in later || 'contactEmail' in later, false);
+});
+
+test('Purchase limits are the current ones, and each total lands in the right one', () => {
+  const page = CivicBidApp.page;
+  page.reset();
+  const { thresholdsUsd, thresholdSources } = page.evaluateProcurementFit({});
+  // FAR 2.101 since October 1, 2025, and Louisiana JML 25-104 since September 16, 2025.
+  assert.deepEqual(thresholdsUsd, {
+    FEDERAL_MICRO_PURCHASE_USD: 15000,
+    LA_NO_QUOTES_USD: 30000,
+    LA_SMALL_PURCHASE_USD: 60000,
+    FEDERAL_SIMPLIFIED_ACQUISITION_USD: 350000,
+  });
+  assert.match(thresholdSources.federal.url, /acquisition\.gov/);
+  assert.match(thresholdSources.louisiana.url, /louisiana\.gov/);
+  const at = (items) => {
+    page.reset();
+    page.updateQuantities(items.map(([packageId, sprints]) => ({ packageId, sprints })));
+    const b = page.computeBundleSummary();
+    return [b.totalUsd, b.microPurchaseEligible, b.louisianaNoQuotesEligible, b.louisianaSmallPurchaseEligible, b.simplifiedAcquisitionEligible];
+  };
+  assert.deepEqual(at([['legacy-api-bridge', 1], ['wcag-508-remediation', 1]]), [18500, false, true, true, true]);
+  assert.deepEqual(at([['cloud-hosting-hardening', 4]]), [30000, false, true, true, true]);
+  assert.deepEqual(at([['legacy-api-bridge', 5]]), [60000, false, false, true, true]);
+  assert.deepEqual(at([['legacy-api-bridge', 6]]), [72000, false, false, false, true]);
+  assert.equal(at([['legacy-api-bridge', 10], ['private-ai-rag-pilot', 10], ['m365-power-sprint', 10]])[4], true);
+  assert.equal(at([['legacy-api-bridge', 10], ['private-ai-rag-pilot', 10], ['m365-power-sprint', 10], ['rapid-discovery-prototype', 1]])[4], false);
+  assert.equal(page.evaluateProcurementFit({ setAside: 'NTDC' }).ok, false);
+  page.reset();
+});
+
+test('Reference numbers differ between visitors', () => {
+  const page = CivicBidApp.page;
+  const made = new Set();
+  for (let i = 0; i < 50; i += 1) {
+    page.reset();
+    page.addPackage('m365-power-sprint', 1);
+    made.add(page.submitScopeRequest({ agencyOrOrg: 'Agency', contactName: 'Jane Doe', contactEmail: 'jane@example.gov', expectedVersion: page.version }).referenceId);
+  }
+  assert.equal(made.size, 50);
+  page.reset();
 });
 
 test('Validation guards refuse invalid inputs, duplicates, nulls, caps, and stale versions cleanly', () => {
@@ -219,6 +270,15 @@ test('Published manifest, network artifacts, and source XSS hygiene align', () =
   assert.ok(net.tools[1].tools.includes('website_add_scope_package'));
   assert.ok(net.tools[1].tools.includes('website_submit_scope_request'));
   assert.ok(net.tools[1].instructions.includes('Do not call render_cruse.'));
+
+  // The .hocon file is the one to edit. The others must match it.
+  const source = parseHocon(fs.readFileSync(path.join(rootDir, 'civicbid_exchange.hocon'), 'utf8').replaceAll('\r\n', '\n'));
+  assert.deepEqual(net.metadata, source.metadata);
+  assert.deepEqual(net.commondefs, source.commondefs);
+  assert.deepEqual(net.tools.slice(0, 2), source.tools);
+  assert.deepEqual(manifest.networks[0].sample_queries, source.metadata.sample_queries);
+  assert.deepEqual(CivicBidApp.sampleQueries(), source.metadata.sample_queries);
+  assert.equal(manifest.networks[0].description, source.metadata.description);
 
   // Ensure zero innerHTML usage in our custom application scripts
   for (const file of ['script.js', 'site.js', 'site-actions.js', 'inspector.js', 'inspector.html']) {

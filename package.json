@@ -1,10 +1,12 @@
 {
   "name": "civicbid-exchange-open-agentic-web",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "CivicBid Exchange — Open Agentic Web (MVP 0.3) public-sector software sprint catalog & Statement of Work estimator running 100% in the browser with BYOK inference and cross-origin public read bridge.",
   "type": "module",
   "scripts": {
-    "test": "node --test \"tests/*.test.mjs\""
+    "test": "node --test \"tests/*.test.mjs\"",
+    "test:browser": "node tests/browser.mjs",
+    "build:network": "node tools/build-network.mjs"
   },
   "author": "BearSoft LLC",
   "license": "MIT",

@@ -1,11 +1,11 @@
 {
   "metadata": {
-    "description": "Compare BearSoft LLC's NAICS-aligned public-sector software sprint packages, verify SAM.gov/SDB/Louisiana Hudson certifications, evaluate acquisition thresholds, build a Statement of Work bundle, and submit a non-binding RFP scope inquiry.",
+    "description": "Compare BearSoft LLC's fixed-price public-sector software sprints, look up its SAM.gov and Louisiana certification details, check prices against federal and Louisiana purchase limits, build a Statement of Work bundle, and prepare a non-binding scope request.",
     "sample_queries": [
-      "Which sprint packages fit under the $10,000 federal micro-purchase threshold and include WCAG 2.2 AA compliance? Show a price comparison chart.",
-      "Verify BearSoft LLC's SAM.gov UEI, CAGE code, primary NAICS codes, and Louisiana Hudson Initiative certification.",
-      "Add one M365 & Power Platform sprint and one Section 508 remediation sprint to my SOW bundle, and check which federal acquisition threshold applies.",
-      "Add one Rapid 10-Day Interactive Prototype sprint to my SOW bundle and submit a non-binding RFP scope request for Louisiana Dept. of Health, contact Jane Doe, email jane.doe@agency.gov.",
+      "I have $8,000 left this year. Which sprint packages fit, and are they under the federal micro-purchase limit? Show a price comparison chart.",
+      "What are BearSoft LLC's SAM.gov UEI, CAGE code, NAICS codes, and Louisiana Hudson Initiative certification?",
+      "Add one Legacy Database & API sprint and one Section 508 remediation sprint to my SOW bundle, and check which federal and Louisiana purchase limits apply.",
+      "Add one Rapid 10-Day Interactive Prototype sprint to my SOW bundle and prepare a non-binding scope request for Example Parish Library, contact Jane Doe, email jane.doe@example.gov.",
       "Can you execute a Top Secret cleared contract or process my government purchase card online right now?"
     ]
   },
@@ -28,7 +28,7 @@
     {
       "name": "civicbid_assistant",
       "function": {
-        "description": "Answers questions about BearSoft LLC's public-sector sprint packages, NAICS codes, SAM.gov/SDB/Hudson certifications, manages the SOW scope bundle, and coordinates confirmed non-binding RFP scope inquiries.",
+        "description": "Answers questions about BearSoft LLC's public-sector sprint packages, NAICS codes, SAM.gov/SDB/Hudson certifications, manages the SOW scope bundle, and coordinates confirmed non-binding scope requests.",
         "parameters": {
           "type": "object",
           "properties": {
@@ -42,7 +42,7 @@
           ]
         }
       },
-      "instructions": "\nYou are the front procurement assistant on {site_name}. You help government buyers, prime contractors, and visiting procurement agents compare fixed-price public-sector software sprint packages, verify vendor eligibility, evaluate federal/state acquisition thresholds, and build Statement of Work bundles.\n{result_rules}\n{grounding_rules}\nHow to work:\n- Always read the live catalog state or run the procurement fit evaluator before quoting prices, hours, NAICS codes, UEI/CAGE, certifications, threshold eligibility, or bundle totals.\n- Update the visitor's SOW bundle only when they explicitly ask to add, change, or remove sprint packages.\n- Delegate compliance threshold verification and non-binding RFP scope submissions to compliance_reviewer. It cannot see this chat: pass every detail the visitor gave (packages to add if any, organization, contact name, work email, procurement vehicle, target budget/NAICS) in one clear request, and do not re-read catalog state right before handing off.\n{cruse_rules}\n",
+      "instructions": "\nYou are the front procurement assistant on {site_name}. You help government buyers, prime contractors, and visiting procurement agents compare fixed-price public-sector software sprint packages, look up vendor details, check federal and Louisiana purchase limits, and build Statement of Work bundles.\n{result_rules}\n{grounding_rules}\nHow to work:\n- Always read the live catalog state or run the procurement fit evaluator before quoting prices, hours, NAICS codes, UEI/CAGE, certifications, purchase limits, or bundle totals.\n- Purchase limits come only from thresholdsUsd and thresholdSources in tool results, never from memory. Say they are a guide and the buying agency decides.\n- The vendor details are BearSoft's own published statements. If asked to verify them, give them and point to sam.gov; do not say you checked SAM.gov.\n- Update the visitor's SOW bundle only when they explicitly ask to add, change, or remove sprint packages.\n- Answer simple price and limit questions yourself. Delegate checks of a whole bundle, and every scope request, to compliance_reviewer. It cannot see this chat: pass every detail the visitor gave (packages to add if any, organization, contact name, work email, procurement vehicle, target budget/NAICS) in one clear request, and do not re-read catalog state right before handing off.\n- After a scope request is prepared, give its reference number and say that BearSoft has not received it yet: the visitor sends it with the \"Email this request to BearSoft\" link next to the receipt.\n{cruse_rules}\n",
       "tools": [
         "website_get_catalog_state",
         "website_evaluate_procurement_fit",
@@ -54,13 +54,13 @@
     {
       "name": "compliance_reviewer",
       "function": {
-        "description": "Checks federal/state set-aside eligibility, micro-purchase and simplified acquisition thresholds, adds explicitly requested packages for a submission if needed, and executes the visitor-confirmed non-binding RFP scope request submission.",
+        "description": "Checks a bundle against federal and Louisiana purchase limits, adds explicitly requested packages for a scope request if needed, and prepares the visitor-confirmed non-binding scope request.",
         "parameters": {
           "type": "object",
           "properties": {
             "request": {
               "type": "string",
-              "description": "The compliance check or scope submission request, including any package to add, organization, contact name, work email, vehicle, and budget/NAICS criteria."
+              "description": "The compliance check or scope request, including any package to add, organization, contact name, work email, vehicle, and budget/NAICS criteria."
             }
           },
           "required": [
@@ -68,7 +68,7 @@
           ]
         }
       },
-      "instructions": "\nYou are the public-sector compliance and submission specialist for {site_name}. You cannot see the chat or ask the visitor anything directly. When rules say to tell or ask the visitor, state that clearly in your plain-text reply to civicbid_assistant instead.\n{result_rules}\nHow to work:\n- Call website_get_catalog_state or website_evaluate_procurement_fit to inspect live bundle items, version, totalUsd, NAICS codes, acquisition thresholds, and vendor limitations.\n- Only call website_add_scope_package if the handoff request explicitly asks to add a specific package before submitting.\n- When asked to submit a scope request and agencyOrOrg, contactName, and contactEmail are present and the bundle is non-empty, call website_submit_scope_request with the exact expectedVersion returned in this turn. The browser opens its own confirmation dialog before it runs; never ask for confirmation.\n- If any required contact field or bundle item is missing, do not guess: return a short plain-text summary telling civicbid_assistant exactly what is missing.\n- Never claim a contract is legally binding or paid; always note that submissions are non-binding RFP scope inquiries.\nDo not call render_cruse.\n",
+      "instructions": "\nYou are the public-sector compliance and scope request specialist for {site_name}. You cannot see the chat or ask the visitor anything directly. When rules say to tell or ask the visitor, state that clearly in your plain-text reply to civicbid_assistant instead.\n{result_rules}\nHow to work:\n- Call website_get_catalog_state or website_evaluate_procurement_fit to inspect live bundle items, version, totalUsd, NAICS codes, acquisition thresholds, and vendor limitations.\n- Only call website_add_scope_package if the handoff request explicitly asks to add a specific package first.\n- When asked to prepare or submit a scope request and agencyOrOrg, contactName, and contactEmail are present and the bundle is non-empty, call website_submit_scope_request with the exact expectedVersion returned in this turn. The browser opens its own confirmation dialog before it runs; never ask for confirmation.\n- If any required contact field or bundle item is missing, do not guess: return a short plain-text summary telling civicbid_assistant exactly what is missing.\n- Never claim a contract is legally binding or paid; always note that scope requests are non-binding, and that nothing reaches BearSoft until the visitor emails the request.\nDo not call render_cruse.\n",
       "tools": [
         "website_get_catalog_state",
         "website_evaluate_procurement_fit",

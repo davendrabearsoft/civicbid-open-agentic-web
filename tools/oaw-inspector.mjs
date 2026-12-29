@@ -11,6 +11,7 @@
 
 const ACTION_PROTOCOL = "nsdeploy-actions-v1";
 const MAX_NETWORKS = 20;
+const FETCH_TIMEOUT_MS = 15000;
 const KNOWN_FILE_EXT = /\.(html?|json|hocon|conf|js|mjs|txt|md|xml)$/i;
 const SECRET_PATTERN = /\b(sk-[A-Za-z0-9_-]{20,}|sk-ant-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{30,}|ghp_[A-Za-z0-9]{30,}|Bearer\s+[A-Za-z0-9._-]{20,})\b/;
 
@@ -54,8 +55,11 @@ function isPlainObject(val) {
 
 async function fetchPublicJson(url, fetchImpl) {
   try {
-    const res = await fetchImpl(url, { mode: "cors", credentials: "omit" });
-    const corsHeader = res.headers?.get?.("access-control-allow-origin") || null;
+    const res = await fetchImpl(url, { mode: "cors", credentials: "omit", signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    // A browser hides this header from scripts on another site. It only hands over the
+    // response at all when the header allowed it, so a readable answer proves CORS works.
+    const crossOrigin = typeof window !== "undefined" && new URL(url).origin !== window.location?.origin;
+    const corsHeader = res.headers?.get?.("access-control-allow-origin") || (crossOrigin ? "allowed (read from another site)" : null);
     if (!res.ok) {
       return { ok: false, status: res.status, url, corsHeader, data: null, rawText: "", error: `HTTP ${res.status}` };
     }
@@ -90,7 +94,7 @@ function buildConformanceChecks({ base, manifestRes, manifest, networks, bridge,
   checks.push({
     id: "M2",
     label: "Manifest CORS",
-    status: manifestRes.corsHeader === "*" || Boolean(manifestRes.corsHeader) ? "pass" : "warn",
+    status: manifestRes.corsHeader ? "pass" : "warn",
     detail: manifestRes.corsHeader
       ? `Access-Control-Allow-Origin: ${manifestRes.corsHeader}`
       : "No CORS header exposed (same-origin browser fetch may omit ACAO; verify cross-origin).",
@@ -441,6 +445,7 @@ if (typeof process !== "undefined" && process.argv?.[1]) {
     inspectAgentSite(target)
       .then((report) => {
         console.log(formatMarkdownAudit(report));
+        if (report.conformanceChecks.some((check) => check.status === "fail")) process.exitCode = 1;
       })
       .catch((err) => {
         console.error(`Error: ${err.message}`);

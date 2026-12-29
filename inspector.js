@@ -114,7 +114,7 @@ function renderReport(report) {
 function defaultArgsForAction(action) {
   if (!action) return "{}";
   if (action.name === "evaluate_procurement_fit") {
-    return JSON.stringify({ maxBudgetUsd: 10000, requireSection508: true }, null, 2);
+    return JSON.stringify({ maxBudgetUsd: 8000, requireSection508: true }, null, 2);
   }
   return "{}";
 }

@@ -153,7 +153,7 @@ body {
   padding-top: 26px;
 }
 @media (max-width: 920px) {
-  .layout { grid-template-columns: 1fr; }
+  .layout { grid-template-columns: minmax(0, 1fr); }
 }
 
 .section-head h2 { margin: 0 0 4px; font-size: 1.3rem; }
@@ -259,6 +259,7 @@ body {
   padding: 18px;
   align-self: start;
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+  min-width: 0;
 }
 .bundle-head {
   display: flex;
@@ -317,6 +318,8 @@ body {
 .threshold-pill.warn { background: var(--warn-bg); color: var(--warn-ink); }
 .threshold-pill.neutral { background: #f1f5f9; color: var(--muted); }
 
+.threshold-note { margin: 0 0 12px; font-size: 0.78rem; color: var(--muted); }
+.threshold-note a { color: var(--primary); }
 .bundle-totals {
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
@@ -357,6 +360,9 @@ body {
   padding: 12px;
   font-size: 0.82rem;
 }
+
+.receipt-box p { margin: 8px 0 6px; }
+.receipt-mail { display: inline-block; padding: 6px 0; color: var(--success-ink); font-weight: 700; }
 
 .site-footer {
   margin-top: 48px;
@@ -509,7 +515,7 @@ body > dialog h2 { margin: 0 0 12px; font: 700 1.25em system-ui, sans-serif; col
 .assistant-review .assistant-decline:hover { background: #f1f5f9; }
 
 /* ===== Community Utility: OAW Inspector & Bridge Tester ===== */
-.inspector-main { padding: 14px 0 40px; }
+.inspector-main { padding: 14px 20px 40px; }
 .inspector-card {
   background: var(--surface);
   border: 1px solid var(--border);

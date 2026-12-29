@@ -3,14 +3,14 @@ import { CivicBidApp } from "./script.js";
 
 export class AssistantMount {
   static GREETING =
-    "I can verify BearSoft LLC's SAM.gov/NAICS/Hudson credentials, evaluate federal/state acquisition thresholds, assemble your Statement of Work bundle, and submit a non-binding RFP scope inquiry after your confirmation.";
+    "I can look up BearSoft LLC's SAM.gov, NAICS and Hudson details, check prices against federal and Louisiana purchase limits, build your Statement of Work bundle, and prepare a non-binding scope request once you confirm it.";
 
   static DIALOGS = {
     submit_scope_request: {
-      title: "Submit this non-binding RFP scope request?",
+      title: "Prepare this non-binding scope request?",
       sentence:
-        "This records a non-binding demo RFP scope inquiry for the packages below and clears your current SOW bundle. No payment or legal contract is created.",
-      confirm: "Submit scope request",
+        "This gives the request below a reference number and clears your current SOW bundle, which cannot be undone. BearSoft gets it only when you email it, using the link that appears next. No payment or contract is created.",
+      confirm: "Prepare scope request",
       decline: "Keep editing bundle",
     },
   };
@@ -30,10 +30,14 @@ export class AssistantMount {
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
       const needsKey = AssistantMount.needsKey(booted.engine);
-      if (status) {
-        status.textContent = needsKey
-          ? "Assistant ready. Add your AI provider key (Otari, OpenAI, Anthropic, Gemini, etc.) in AI model settings below."
-          : "Assistant connected to CivicBid Exchange.";
+      AssistantMount.showStatus(status, booted.engine);
+      // The runtime redraws its header when the visitor saves or removes a key.
+      const header = document.querySelector('[data-ns-slot="header"]');
+      if (header) {
+        new MutationObserver(() => AssistantMount.showStatus(status, booted.engine)).observe(header, {
+          childList: true,
+          subtree: true,
+        });
       }
       if (!needsKey) {
         AssistantMount.greet();
@@ -46,6 +50,13 @@ export class AssistantMount {
       console.error("Assistant startup failed", error);
       return null;
     }
+  }
+
+  static showStatus(status, engine) {
+    const text = AssistantMount.needsKey(engine)
+      ? "The assistant needs your own AI provider key (Otari, OpenAI, Anthropic, Gemini or another). Add it in AI model settings below. Everything else on this page works without one."
+      : "Assistant ready. Ask a question below.";
+    if (status && status.textContent !== text) status.textContent = text;
   }
 
   static needsKey(engine) {
@@ -137,13 +148,13 @@ export class AssistantMount {
         .map((it) => `${it.sprints}x ${it.name} ($${it.lineTotalUsd.toLocaleString()})`)
         .join("; ");
       const details = {};
-      if (origin) details.Destination = origin;
+      if (origin) details.Site = origin;
       details.Organization = check.agencyOrOrg;
       details.Contact = `${check.contactName} (${check.contactEmail})`;
-      details.Vehicle = check.procurementVehicle;
+      details["Purchase method"] = check.procurementVehicle;
       details.Packages = pkgLines;
       details["Total Estimate"] = `$${check.summary.totalUsd.toLocaleString()} (${check.summary.totalHours} hrs)`;
-      details.Terms = "Non-binding RFP scope inquiry (no online payment or contract obligation)";
+      details.Terms = "Non-binding (no payment or contract obligation)";
       return details;
     }
     return {};

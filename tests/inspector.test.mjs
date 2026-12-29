@@ -111,3 +111,18 @@ test("inspectAgentSite rejects cross-origin action bridge URLs and preserves dot
   assert.equal(report.bridge.ok, false);
   assert.match(report.bridge.error, /publishing site's origin/i);
 });
+
+test("a site read from another origin in a browser passes the CORS check, though browsers hide the header", async () => {
+  const baseUrl = "https://davendrabearsoft.github.io/civicbid-open-agentic-web/";
+  const withHeader = makeLocalMockFetch(baseUrl);
+  const hidden = async (url, init) => ({ ...(await withHeader(url, init)), headers: new Map() });
+  const m2 = async () => (await inspectAgentSite(baseUrl, { fetchImpl: hidden })).conformanceChecks.find((c) => c.id === "M2").status;
+  globalThis.window = { location: { origin: "https://elsewhere.example" } };
+  try {
+    assert.equal(await m2(), "pass");
+    globalThis.window.location.origin = new URL(baseUrl).origin;
+    assert.equal(await m2(), "warn");
+  } finally {
+    delete globalThis.window;
+  }
+});

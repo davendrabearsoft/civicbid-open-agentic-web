@@ -14,7 +14,7 @@ class SiteActions {
     return {
       name: "get_catalog_state",
       description:
-        "Read BearSoft LLC's verified public-sector vendor profile (UEI, CAGE, NAICS codes, certifications, limitations), all fixed-price sprint packages (ids, prices, hours, Section 508 tags, deliverables), the visitor's current SOW scope bundle, its version, and the latest submitted scope request. Call this before answering about services, pricing, certifications, or bundle totals, and again in every turn that needs the current version.",
+        "Read BearSoft LLC's published public-sector vendor profile (UEI, CAGE, NAICS codes, certifications, limitations), all fixed-price sprint packages (ids, prices, hours, Section 508 tags, deliverables), the visitor's current SOW scope bundle, its version, the current purchase limits with their sources, and the latest prepared scope request. Call this before answering about services, pricing, certifications, or bundle totals, and again in every turn that needs the current version.",
       effect: "read",
       inputSchema: {
         type: "object",
@@ -29,7 +29,7 @@ class SiteActions {
     return {
       name: "evaluate_procurement_fit",
       description:
-        "Deterministically filter sprint packages and classify acquisition thresholds (Federal Micro-Purchase <= $10,000, Louisiana Hudson Small Purchase <= $25,000, Federal Simplified Acquisition <= $250,000) by budget, NAICS code, Section 508 requirement, set-aside eligibility, or specific package IDs. Read-only; changes nothing.",
+        "Deterministically filter sprint packages and compare prices with purchase limits (federal micro-purchase up to $15,000, Louisiana small purchase up to $30,000 with no quotes and up to $60,000 with three, federal simplified acquisition up to $350,000) by budget, NAICS code, Section 508 requirement, small-business program, or specific package IDs. Returns each limit's source. Read-only; changes nothing.",
       effect: "read",
       inputSchema: {
         type: "object",
@@ -38,7 +38,7 @@ class SiteActions {
           maxBudgetUsd: {
             type: "number",
             minimum: 0,
-            description: "Optional maximum price per sprint package in USD (e.g. 10000 for federal micro-purchase).",
+            description: "Optional maximum price per sprint package in USD (e.g. 15000 for federal micro-purchase).",
           },
           naicsCode: {
             type: "string",
@@ -51,8 +51,8 @@ class SiteActions {
           },
           setAside: {
             type: "string",
-            enum: ["Small Business", "SDB", "NTDC", "LA Hudson (SE)", "LA SEBD"],
-            description: "Optional small-business or state set-aside program filter.",
+            enum: ["Small Business", "SDB", "LA Hudson (SE)", "LA SEBD"],
+            description: "Optional small-business program the package must be offered under.",
           },
           packageIds: {
             type: "array",
@@ -73,7 +73,7 @@ class SiteActions {
     return {
       name: "add_scope_package",
       description:
-        "Call only when the visitor asks to add a sprint package to their SOW scope bundle, using an exact packageId from website_get_catalog_state. Keeps existing packages and returns the updated bundle and new version. Does not submit a scope request.",
+        "Call only when the visitor asks to add a sprint package to their SOW scope bundle, using an exact packageId from website_get_catalog_state. Keeps existing packages and returns the updated bundle and new version. Does not prepare a scope request.",
       effect: "write",
       inputSchema: {
         type: "object",
@@ -142,7 +142,7 @@ class SiteActions {
     return {
       name: "submit_scope_request",
       description:
-        "Submit a non-binding RFP Scope Request for the visitor's current SOW scope bundle. First make sure the bundle is non-empty and you have the visitor's agency/organization name, contact name, and work email. Pass the exact expectedVersion read or returned in this turn. The browser opens a human confirmation dialog before running. Refuses a stale expectedVersion or mismatched expectedTotalUsd.",
+        "Prepare a non-binding scope request from the visitor's current SOW scope bundle: it gets a reference number, the bundle is cleared, and the page shows a link for emailing it to BearSoft. The page itself sends nothing to BearSoft. First make sure the bundle is non-empty and you have the visitor's agency/organization name, contact name, and work email. Pass the exact expectedVersion read or returned in this turn. The browser opens a human confirmation dialog before running. Refuses a stale expectedVersion or mismatched expectedTotalUsd.",
       effect: "irreversible",
       inputSchema: {
         type: "object",
@@ -173,7 +173,7 @@ class SiteActions {
           procurementVehicle: {
             type: "string",
             maxLength: 100,
-            description: "Optional target set-aside or acquisition vehicle from the visitor. Omit this field if not specified; never pass null.",
+            description: "Optional purchase method or small-business program from the visitor. Omit this field if not specified; never pass null.",
           },
           expectedVersion: {
             type: "integer",
