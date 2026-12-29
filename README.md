@@ -21,6 +21,21 @@
 
 ---
 
+## Community Building Block: Open Agentic Web Inspector & Bridge Client
+
+Built and shared under the MIT License for other Open Agentic Web developers:
+- **`tools/oaw-inspector.mjs`** — Zero-dependency ES module (`inspectAgentSite` + `queryRemoteActionBridge`) that discovers any MVP 0.3 Open Agentic Website's manifest, multi-agent boundaries, links, and executes public read-only actions over the official `nsdeploy-actions-v1` `MessageChannel` protocol.
+- **`inspector.html`** — Live interactive browser utility where anyone can enter an Open Agentic Web URL, audit its published artifacts, and invoke its cross-origin action bridge live.
+
+---
+
+## Live Deployment & GitHub Pages
+
+- **Live Open Agentic Website:** `https://davendrabearsoft.github.io/civicbid-open-agentic-web/`
+- **Live Bridge Inspector Tool:** `https://davendrabearsoft.github.io/civicbid-open-agentic-web/inspector.html`
+
+---
+
 ## Local Testing & Official Stage 1 Conformance Check
 
 ```bash
